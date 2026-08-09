@@ -45,6 +45,7 @@ const ip = require('ip');
 const axios = require('axios');
 const cheerio = require('cheerio');
 const Vagalume = require('@eugabrielsilva/vagalume');
+const multer = require('multer');
 
 // Helper to fetch and scrape
 const SCRAPER_HEADERS = {
@@ -58,6 +59,8 @@ const isPkg = typeof process.pkg !== 'undefined';
 const dataRoot = isPkg ? path.dirname(process.execPath) : __dirname;
 const lyricsFilePath = path.join(dataRoot, 'lyrics.json');
 const setlistFilePath = path.join(dataRoot, 'setlist.json');
+const recordingsDir = path.join(dataRoot, 'recordings');
+const recordingsMetaPath = path.join(dataRoot, 'recordings_meta.json');
 
 console.log(`[SYSTEM] Running in ${isPkg ? 'PACKAGED' : 'DEVELOPMENT'} mode`);
 console.log(`[SYSTEM] Lyrics file path: ${lyricsFilePath}`);
@@ -66,6 +69,35 @@ console.log(`[SYSTEM] Lyrics file path: ${lyricsFilePath}`);
 if (!fs.existsSync(setlistFilePath)) {
     fs.writeFileSync(setlistFilePath, '[]', 'utf8');
 }
+
+// Ensure recordings directory and metadata exist
+if (!fs.existsSync(recordingsDir)) {
+    fs.mkdirSync(recordingsDir, { recursive: true });
+    console.log('[SYSTEM] Created recordings directory:', recordingsDir);
+}
+if (!fs.existsSync(recordingsMetaPath)) {
+    fs.writeFileSync(recordingsMetaPath, '[]', 'utf8');
+}
+
+// Configure multer for audio uploads
+const upload = multer({
+    storage: multer.diskStorage({
+        destination: (req, file, cb) => cb(null, recordingsDir),
+        filename: (req, file, cb) => {
+            const id = Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+            const ext = path.extname(file.originalname) || '.webm';
+            cb(null, id + ext);
+        }
+    }),
+    limits: { fileSize: 200 * 1024 * 1024 }, // 200MB max
+    fileFilter: (req, file, cb) => {
+        if (file.mimetype.startsWith('audio/') || file.mimetype === 'video/webm') {
+            cb(null, true);
+        } else {
+            cb(new Error('Tipo de arquivo não suportado. Apenas áudio.'));
+        }
+    }
+});
 
 // Ensure lyrics file exists in the external path if running packaged
 if (isPkg && !fs.existsSync(lyricsFilePath)) {
@@ -205,6 +237,122 @@ const server = http.createServer((req, res) => {
                     });
                 } catch(e) { res.writeHead(400); res.end('{"error":"invalid json"}'); }
             });
+            return;
+        }
+    }
+
+    // --- RECORDINGS API ---
+    if (cleanUrl === '/api/recordings' && req.method === 'GET') {
+        fs.readFile(recordingsMetaPath, (err, content) => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(err ? '[]' : content);
+        });
+        return;
+    }
+
+    if (cleanUrl === '/api/recordings' && req.method === 'POST') {
+        // Use multer to handle multipart upload
+        upload.single('audio')(req, res, (err) => {
+            if (err) {
+                console.error('[RECORDING] Upload error:', err.message);
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: err.message }));
+                return;
+            }
+            if (!req.file) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: 'Nenhum arquivo recebido' }));
+                return;
+            }
+
+            const title = (req.body && req.body.title) || 'Gravação sem título';
+            const recType = (req.body && req.body.type) || 'outro';
+            const duration = (req.body && req.body.duration) || '00:00:00';
+
+            const meta = {
+                id: path.basename(req.file.filename, path.extname(req.file.filename)),
+                filename: req.file.filename,
+                title: title,
+                type: recType,
+                duration: duration,
+                size: req.file.size,
+                date: new Date().toISOString()
+            };
+
+            // Read existing metadata, append, and save
+            let recordings = [];
+            try {
+                recordings = JSON.parse(fs.readFileSync(recordingsMetaPath, 'utf8'));
+            } catch(e) {}
+            recordings.unshift(meta);
+            fs.writeFileSync(recordingsMetaPath, JSON.stringify(recordings, null, 2), 'utf8');
+
+            console.log(`[RECORDING] Saved: ${meta.title} (${meta.filename}, ${(meta.size / 1024 / 1024).toFixed(1)}MB)`);
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ ok: true, recording: meta }));
+        });
+        return;
+    }
+
+    // Serve individual recording file or delete
+    const recMatch = cleanUrl.match(/^\/api\/recordings\/([a-z0-9]+)$/);
+    if (recMatch) {
+        const recId = recMatch[1];
+
+        if (req.method === 'DELETE') {
+            let recordings = [];
+            try {
+                recordings = JSON.parse(fs.readFileSync(recordingsMetaPath, 'utf8'));
+            } catch(e) {}
+            const rec = recordings.find(r => r.id === recId);
+            if (!rec) {
+                res.writeHead(404, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: 'Gravação não encontrada' }));
+                return;
+            }
+            // Delete file
+            const filePath = path.join(recordingsDir, rec.filename);
+            try { fs.unlinkSync(filePath); } catch(e) {}
+            // Remove from metadata
+            recordings = recordings.filter(r => r.id !== recId);
+            fs.writeFileSync(recordingsMetaPath, JSON.stringify(recordings, null, 2), 'utf8');
+            console.log(`[RECORDING] Deleted: ${rec.title} (${rec.filename})`);
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ ok: true }));
+            return;
+        }
+
+        // GET — serve audio file
+        if (req.method === 'GET') {
+            let recordings = [];
+            try {
+                recordings = JSON.parse(fs.readFileSync(recordingsMetaPath, 'utf8'));
+            } catch(e) {}
+            const rec = recordings.find(r => r.id === recId);
+            if (!rec) {
+                res.writeHead(404);
+                res.end('Not found');
+                return;
+            }
+            const audioPath = path.join(recordingsDir, rec.filename);
+            if (!fs.existsSync(audioPath)) {
+                res.writeHead(404);
+                res.end('File not found');
+                return;
+            }
+            const stat = fs.statSync(audioPath);
+            const ext = path.extname(rec.filename);
+            let ctype = 'audio/webm';
+            if (ext === '.ogg') ctype = 'audio/ogg';
+            if (ext === '.mp4' || ext === '.m4a') ctype = 'audio/mp4';
+            if (ext === '.wav') ctype = 'audio/wav';
+
+            res.writeHead(200, {
+                'Content-Type': ctype,
+                'Content-Length': stat.size,
+                'Content-Disposition': `inline; filename="${rec.title}${ext}"`
+            });
+            fs.createReadStream(audioPath).pipe(res);
             return;
         }
     }
@@ -364,6 +512,10 @@ const server = http.createServer((req, res) => {
         case '.json': contentType = 'application/json'; break;
         case '.png': contentType = 'image/png'; break;
         case '.jpg': contentType = 'image/jpg'; break;
+        case '.jpeg': contentType = 'image/jpeg'; break;
+        case '.webm': contentType = 'audio/webm'; break;
+        case '.ogg': contentType = 'audio/ogg'; break;
+        case '.wav': contentType = 'audio/wav'; break;
     }
 
     fs.readFile(filePath, (error, content) => {

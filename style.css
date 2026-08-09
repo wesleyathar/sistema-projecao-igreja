@@ -1946,4 +1946,420 @@ textarea {
 .btn-setlist-del:hover {
     background: rgba(229, 62, 62, 0.15);
     opacity: 1;
+}
+
+/* ========== AUDIO RECORDER TAB ========== */
+
+.recorder-main-area {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 0;
+    overflow-y: auto;
+    height: 100%;
+}
+
+.recorder-controls-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding: 30px 20px;
+}
+
+.recorder-top-fields {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    max-width: 600px;
+}
+
+.recorder-top-fields select,
+.recorder-top-fields input {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    transition: border-color 0.3s;
+}
+
+.recorder-top-fields select:focus,
+.recorder-top-fields input:focus {
+    outline: none;
+    border-color: var(--accent-blue);
+}
+
+/* Big Record Button */
+.recorder-btn-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.recorder-btn {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    border: 4px solid rgba(255, 71, 87, 0.4);
+    background: linear-gradient(135deg, #ff4757, #ff6b81);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    color: white;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 0 0 rgba(255, 71, 87, 0);
+    position: relative;
+}
+
+.recorder-btn:hover {
+    transform: scale(1.08);
+    box-shadow: 0 0 25px rgba(255, 71, 87, 0.4);
+}
+
+.recorder-btn:active {
+    transform: scale(0.95);
+}
+
+.recorder-btn.recording {
+    animation: pulse-rec 1.5s ease-in-out infinite;
+    border-color: #ff4757;
+    box-shadow: 0 0 30px rgba(255, 71, 87, 0.6);
+}
+
+.recorder-btn.paused {
+    animation: pulse-rec-slow 2.5s ease-in-out infinite;
+    background: linear-gradient(135deg, #ffa502, #ffbe76);
+    border-color: rgba(255, 165, 2, 0.4);
+    box-shadow: 0 0 20px rgba(255, 165, 2, 0.3);
+}
+
+@keyframes pulse-rec {
+    0%   { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.6); }
+    50%  { box-shadow: 0 0 0 18px rgba(255, 71, 87, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); }
+}
+
+@keyframes pulse-rec-slow {
+    0%   { box-shadow: 0 0 0 0 rgba(255, 165, 2, 0.4); }
+    50%  { box-shadow: 0 0 0 12px rgba(255, 165, 2, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 165, 2, 0); }
+}
+
+.recorder-btn-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.recorder-btn-label.active-label {
+    color: #ff4757;
+    font-weight: 600;
+}
+
+/* Timer */
+.recording-timer {
+    font-size: 42px;
+    font-weight: 700;
+    font-family: 'Inter', monospace;
+    color: var(--text-primary);
+    letter-spacing: 3px;
+    padding: 5px 0;
+    text-shadow: 0 0 8px rgba(0, 168, 255, 0.15);
+}
+
+.recording-timer.rec-active {
+    color: #ff4757;
+    text-shadow: 0 0 12px rgba(255, 71, 87, 0.3);
+}
+
+/* Audio Level Meter */
+.audio-level-container {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+}
+
+.audio-level-icon {
+    font-size: 18px;
+    opacity: 0.7;
+}
+
+.audio-level-bar {
+    flex: 1;
+    height: 8px;
+    background: var(--bg-input);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+}
+
+.audio-level-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #2ed573, #ffa502, #ff4757);
+    transition: width 0.08s ease-out;
+}
+
+/* Secondary buttons row */
+.recorder-secondary-btns {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.recorder-action-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+}
+
+.recorder-action-btn:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.2);
+}
+
+.recorder-action-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.recorder-action-btn.btn-pause {
+    border-color: rgba(255, 165, 2, 0.3);
+}
+
+.recorder-action-btn.btn-pause:hover {
+    background: rgba(255, 165, 2, 0.15);
+}
+
+.recorder-action-btn.btn-stop {
+    border-color: rgba(255, 71, 87, 0.3);
+    color: #ff4757;
+}
+
+.recorder-action-btn.btn-stop:hover {
+    background: rgba(255, 71, 87, 0.15);
+}
+
+/* Recordings List */
+.recordings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 340px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.recording-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--bg-input);
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.05);
+    transition: all 0.2s;
+}
+
+.recording-item:hover {
+    background: rgba(255,255,255,0.07);
+    border-color: rgba(255,255,255,0.1);
+}
+
+.recording-item-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.recording-item-icon.type-louvor {
+    background: linear-gradient(135deg, rgba(131, 56, 236, 0.2), rgba(131, 56, 236, 0.05));
+    color: #a855f7;
+}
+
+.recording-item-icon.type-ministracao {
+    background: linear-gradient(135deg, rgba(0, 168, 255, 0.2), rgba(0, 168, 255, 0.05));
+    color: #00a8ff;
+}
+
+.recording-item-icon.type-outro {
+    background: linear-gradient(135deg, rgba(46, 213, 115, 0.2), rgba(46, 213, 115, 0.05));
+    color: #2ed573;
+}
+
+.recording-item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.recording-item-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.recording-item-meta {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.recording-item-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.rec-action-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+.rec-action-btn:hover {
+    background: rgba(255,255,255,0.1);
+    color: var(--text-primary);
+}
+
+.rec-action-btn.btn-play:hover {
+    color: var(--accent-green);
+    border-color: rgba(46, 213, 115, 0.3);
+}
+
+.rec-action-btn.btn-download:hover {
+    color: var(--accent-blue);
+    border-color: rgba(0, 168, 255, 0.3);
+}
+
+.rec-action-btn.btn-delete:hover {
+    color: var(--accent-red);
+    border-color: rgba(255, 71, 87, 0.3);
+}
+
+/* Audio player (hidden inline) */
+.recording-audio-player {
+    width: 100%;
+    margin-top: 8px;
+    border-radius: 8px;
+    height: 36px;
+}
+
+.recording-item.playing {
+    border-color: var(--accent-green);
+    background: rgba(46, 213, 115, 0.05);
+}
+
+/* Empty state */
+.recordings-empty {
+    text-align: center;
+    padding: 30px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.recordings-empty-icon {
+    font-size: 40px;
+    opacity: 0.4;
+    margin-bottom: 10px;
+}
+
+/* Upload progress */
+.upload-progress {
+    width: 100%;
+    max-width: 400px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.upload-progress.show {
+    display: flex;
+}
+
+.upload-progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--bg-input);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.upload-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+    border-radius: 3px;
+    transition: width 0.3s;
+}
+
+.upload-progress-text {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+/* Responsive for recorder on mobile */
+@media (max-width: 768px) {
+    .recorder-top-fields {
+        flex-direction: column;
+    }
+    
+    .recording-timer {
+        font-size: 32px;
+    }
+    
+    .recorder-btn {
+        width: 76px;
+        height: 76px;
+        font-size: 30px;
+    }
+    
+    .recording-item-meta {
+        flex-direction: column;
+        gap: 2px;
+    }
 }

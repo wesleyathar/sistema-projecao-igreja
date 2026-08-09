@@ -99,6 +99,7 @@ function switchPanelTab(tabId) {
     if(tabId === 'tab-louvor') activeBtn = document.getElementById('btn-tab-louvor');
     if(tabId === 'tab-biblia') activeBtn = document.getElementById('btn-tab-biblia');
     if(tabId === 'tab-midia') activeBtn = document.getElementById('btn-tab-midia');
+    if(tabId === 'tab-gravador') activeBtn = document.getElementById('btn-tab-gravador');
     if(tabId === 'tab-qr') activeBtn = document.getElementById('btn-tab-qr');
     
     if (activeBtn) activeBtn.classList.add('active');
@@ -1732,3 +1733,501 @@ function saveNewSongToSetlist() {
     saveSetlist();
     closeAddModal();
 }
+
+// ==========================================
+// AUDIO RECORDER MODULE
+// ==========================================
+
+let recMediaRecorder = null;
+let recAudioChunks = [];
+let recStream = null;
+let recState = 'idle'; // 'idle' | 'recording' | 'paused'
+let recTimerInterval = null;
+let recStartTime = 0;
+let recPausedTime = 0;
+let recAudioContext = null;
+let recAnalyser = null;
+let recLevelAnimFrame = null;
+let recCurrentPlayingAudio = null;
+
+function toggleRecording() {
+    if (recState === 'idle') {
+        startRecording();
+    } else if (recState === 'recording' || recState === 'paused') {
+        // Toggle between recording and paused via main button
+        if (recState === 'recording') {
+            pauseRecording();
+        } else {
+            resumeRecording();
+        }
+    }
+}
+
+async function startRecording() {
+    try {
+        // Request microphone permission
+        recStream = await navigator.mediaDevices.getUserMedia({ 
+            audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: true,
+                sampleRate: 44100
+            } 
+        });
+
+        // Determine supported MIME type
+        let mimeType = 'audio/webm;codecs=opus';
+        if (!MediaRecorder.isTypeSupported(mimeType)) {
+            mimeType = 'audio/webm';
+            if (!MediaRecorder.isTypeSupported(mimeType)) {
+                mimeType = 'audio/ogg;codecs=opus';
+                if (!MediaRecorder.isTypeSupported(mimeType)) {
+                    mimeType = ''; // let browser choose
+                }
+            }
+        }
+
+        const options = mimeType ? { mimeType } : {};
+        recMediaRecorder = new MediaRecorder(recStream, options);
+        recAudioChunks = [];
+
+        recMediaRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) {
+                recAudioChunks.push(e.data);
+            }
+        };
+
+        recMediaRecorder.onstop = () => {
+            const audioBlob = new Blob(recAudioChunks, { type: recMediaRecorder.mimeType || 'audio/webm' });
+            uploadRecording(audioBlob);
+            cleanupRecordingResources();
+        };
+
+        recMediaRecorder.start(1000); // collect data every 1s
+        recState = 'recording';
+
+        // Start timer
+        recStartTime = Date.now();
+        recPausedTime = 0;
+        recTimerInterval = setInterval(updateRecordingTimer, 100);
+
+        // Start audio level meter
+        startAudioLevelMeter(recStream);
+
+        // Update UI
+        updateRecorderUI();
+        updateRecorderStatus('🔴 Gravando...');
+
+        // Show REC badge
+        const badge = document.getElementById('badge-gravador');
+        if (badge) badge.style.display = 'block';
+
+        console.log('[RECORDER] Started recording, mimeType:', recMediaRecorder.mimeType);
+
+    } catch (err) {
+        console.error('[RECORDER] Error starting:', err);
+        if (err.name === 'NotAllowedError') {
+            alert('❌ Permissão de microfone negada!\n\nPor favor, permita o acesso ao microfone nas configurações do navegador.');
+        } else if (err.name === 'NotFoundError') {
+            alert('❌ Microfone não encontrado!\n\nConecte um microfone e tente novamente.');
+        } else {
+            alert('❌ Erro ao iniciar gravação: ' + err.message);
+        }
+    }
+}
+
+function pauseRecording() {
+    if (recState !== 'recording' || !recMediaRecorder) return;
+    recMediaRecorder.pause();
+    recState = 'paused';
+    recPausedTime = Date.now();
+    updateRecorderUI();
+    updateRecorderStatus('⏸️ Gravação pausada');
+    console.log('[RECORDER] Paused');
+}
+
+function resumeRecording() {
+    if (recState !== 'paused' || !recMediaRecorder) return;
+    // Adjust start time to compensate for pause duration
+    const pauseDuration = Date.now() - recPausedTime;
+    recStartTime += pauseDuration;
+    recMediaRecorder.resume();
+    recState = 'recording';
+    updateRecorderUI();
+    updateRecorderStatus('🔴 Gravando...');
+    console.log('[RECORDER] Resumed');
+}
+
+function stopRecording() {
+    if (recState === 'idle' || !recMediaRecorder) return;
+    
+    const timerEl = document.getElementById('rec-timer');
+    const duration = timerEl ? timerEl.textContent : '00:00:00';
+    
+    // Confirm if recording is longer than 5 seconds
+    const elapsedMs = recState === 'paused' ? (recPausedTime - recStartTime) : (Date.now() - recStartTime);
+    if (elapsedMs > 5000) {
+        if (!confirm('⏹️ Parar e salvar a gravação?\n\nDuração: ' + duration)) {
+            return;
+        }
+    }
+    
+    recMediaRecorder.stop();
+    recState = 'idle';
+    if (recTimerInterval) clearInterval(recTimerInterval);
+    stopAudioLevelMeter();
+    updateRecorderUI();
+    updateRecorderStatus('⬆️ Enviando gravação...');
+    
+    // Hide REC badge
+    const badge = document.getElementById('badge-gravador');
+    if (badge) badge.style.display = 'none';
+    
+    console.log('[RECORDER] Stopped');
+}
+
+function cleanupRecordingResources() {
+    if (recStream) {
+        recStream.getTracks().forEach(track => track.stop());
+        recStream = null;
+    }
+    if (recAudioContext) {
+        recAudioContext.close().catch(() => {});
+        recAudioContext = null;
+    }
+}
+
+function updateRecordingTimer() {
+    const timerEl = document.getElementById('rec-timer');
+    if (!timerEl) return;
+    
+    let elapsed;
+    if (recState === 'paused') {
+        elapsed = recPausedTime - recStartTime;
+    } else {
+        elapsed = Date.now() - recStartTime;
+    }
+    
+    const totalSec = Math.floor(elapsed / 1000);
+    const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+    const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+    const s = String(totalSec % 60).padStart(2, '0');
+    timerEl.textContent = `${h}:${m}:${s}`;
+}
+
+function updateRecorderUI() {
+    const mainBtn = document.getElementById('rec-main-btn');
+    const btnLabel = document.getElementById('rec-btn-label');
+    const pauseBtn = document.getElementById('rec-pause-btn');
+    const stopBtn = document.getElementById('rec-stop-btn');
+    const timerEl = document.getElementById('rec-timer');
+    const levelContainer = document.getElementById('audio-level-container');
+    const typeSelect = document.getElementById('rec-type');
+    const titleInput = document.getElementById('rec-title');
+
+    if (recState === 'idle') {
+        mainBtn.className = 'recorder-btn';
+        mainBtn.innerHTML = '🎙️';
+        btnLabel.textContent = 'GRAVAR';
+        btnLabel.className = 'recorder-btn-label';
+        pauseBtn.disabled = true;
+        pauseBtn.innerHTML = '⏸️ Pausar';
+        stopBtn.disabled = true;
+        timerEl.className = 'recording-timer';
+        if (levelContainer) levelContainer.style.visibility = 'hidden';
+        if (typeSelect) typeSelect.disabled = false;
+        if (titleInput) titleInput.disabled = false;
+
+    } else if (recState === 'recording') {
+        mainBtn.className = 'recorder-btn recording';
+        mainBtn.innerHTML = '⏸️';
+        btnLabel.textContent = 'GRAVANDO';
+        btnLabel.className = 'recorder-btn-label active-label';
+        pauseBtn.disabled = false;
+        pauseBtn.innerHTML = '⏸️ Pausar';
+        stopBtn.disabled = false;
+        timerEl.className = 'recording-timer rec-active';
+        if (levelContainer) levelContainer.style.visibility = 'visible';
+        if (typeSelect) typeSelect.disabled = true;
+        if (titleInput) titleInput.disabled = true;
+
+    } else if (recState === 'paused') {
+        mainBtn.className = 'recorder-btn paused';
+        mainBtn.innerHTML = '▶️';
+        btnLabel.textContent = 'PAUSADO';
+        btnLabel.className = 'recorder-btn-label';
+        pauseBtn.disabled = false;
+        pauseBtn.innerHTML = '▶️ Retomar';
+        stopBtn.disabled = false;
+        timerEl.className = 'recording-timer';
+        if (levelContainer) levelContainer.style.visibility = 'visible';
+    }
+}
+
+function updateRecorderStatus(text) {
+    const el = document.getElementById('recorder-status');
+    if (el) el.textContent = text;
+}
+
+// --- Audio Level Meter ---
+function startAudioLevelMeter(stream) {
+    try {
+        recAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const source = recAudioContext.createMediaStreamSource(stream);
+        recAnalyser = recAudioContext.createAnalyser();
+        recAnalyser.fftSize = 256;
+        source.connect(recAnalyser);
+
+        const dataArray = new Uint8Array(recAnalyser.frequencyBinCount);
+
+        function draw() {
+            if (recState === 'idle') return;
+            recLevelAnimFrame = requestAnimationFrame(draw);
+            
+            recAnalyser.getByteFrequencyData(dataArray);
+            const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+            const pct = Math.min(100, (avg / 128) * 100);
+            
+            const fill = document.getElementById('audio-level-fill');
+            if (fill) fill.style.width = pct + '%';
+        }
+        draw();
+    } catch (err) {
+        console.warn('[RECORDER] Audio level meter not available:', err);
+    }
+}
+
+function stopAudioLevelMeter() {
+    if (recLevelAnimFrame) {
+        cancelAnimationFrame(recLevelAnimFrame);
+        recLevelAnimFrame = null;
+    }
+    const fill = document.getElementById('audio-level-fill');
+    if (fill) fill.style.width = '0%';
+}
+
+// --- Upload Recording ---
+function uploadRecording(audioBlob) {
+    const title = document.getElementById('rec-title').value.trim() || generateDefaultTitle();
+    const recType = document.getElementById('rec-type').value;
+    const timerEl = document.getElementById('rec-timer');
+    const duration = timerEl ? timerEl.textContent : '00:00:00';
+
+    const formData = new FormData();
+    
+    // Determine file extension from mimeType
+    let ext = '.webm';
+    if (audioBlob.type.includes('ogg')) ext = '.ogg';
+    if (audioBlob.type.includes('mp4')) ext = '.m4a';
+    
+    formData.append('audio', audioBlob, 'recording' + ext);
+    formData.append('title', title);
+    formData.append('type', recType);
+    formData.append('duration', duration);
+
+    // Show upload progress
+    const progressEl = document.getElementById('upload-progress');
+    const progressFill = document.getElementById('upload-progress-fill');
+    const progressText = document.getElementById('upload-progress-text');
+    if (progressEl) progressEl.classList.add('show');
+
+    const xhr = new XMLHttpRequest();
+    
+    xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) {
+            const pct = Math.round((e.loaded / e.total) * 100);
+            if (progressFill) progressFill.style.width = pct + '%';
+            if (progressText) progressText.textContent = `Enviando... ${pct}%`;
+        }
+    };
+
+    xhr.onload = () => {
+        if (progressEl) progressEl.classList.remove('show');
+        
+        if (xhr.status === 200) {
+            const result = JSON.parse(xhr.responseText);
+            console.log('[RECORDER] Upload complete:', result);
+            updateRecorderStatus('✅ Gravação salva com sucesso!');
+            
+            // Reset timer
+            const timerDisplay = document.getElementById('rec-timer');
+            if (timerDisplay) timerDisplay.textContent = '00:00:00';
+            
+            // Reset title input
+            document.getElementById('rec-title').value = '';
+            
+            // Reload list
+            loadRecordings();
+            
+            setTimeout(() => updateRecorderStatus('Pronto para gravar'), 3000);
+        } else {
+            console.error('[RECORDER] Upload failed:', xhr.statusText);
+            updateRecorderStatus('❌ Erro ao salvar gravação');
+            alert('Erro ao salvar gravação: ' + xhr.statusText);
+        }
+    };
+
+    xhr.onerror = () => {
+        if (progressEl) progressEl.classList.remove('show');
+        console.error('[RECORDER] Upload error');
+        updateRecorderStatus('❌ Erro de conexão');
+        alert('Erro de conexão ao enviar gravação.');
+    };
+
+    xhr.open('POST', '/api/recordings');
+    xhr.send(formData);
+
+    console.log('[RECORDER] Uploading blob:', (audioBlob.size / 1024 / 1024).toFixed(1) + 'MB');
+}
+
+function generateDefaultTitle() {
+    const now = new Date();
+    const typeSelect = document.getElementById('rec-type');
+    const typeLabel = typeSelect ? typeSelect.options[typeSelect.selectedIndex].text.replace(/^[^\s]+ /, '') : 'Gravação';
+    const dateStr = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return `${typeLabel} - ${dateStr} ${timeStr}`;
+}
+
+// --- Load & Render Recordings ---
+function loadRecordings() {
+    fetch('/api/recordings')
+        .then(res => res.json())
+        .then(data => {
+            renderRecordings(data);
+        })
+        .catch(err => {
+            console.error('[RECORDER] Error loading recordings:', err);
+        });
+}
+
+function renderRecordings(recordings) {
+    const container = document.getElementById('recordings-list');
+    if (!container) return;
+
+    if (!recordings || recordings.length === 0) {
+        container.innerHTML = `
+            <div class="recordings-empty">
+                <div class="recordings-empty-icon">🎙️</div>
+                Nenhuma gravação ainda.<br>Clique em Gravar para começar!
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = '';
+
+    recordings.forEach(rec => {
+        const div = document.createElement('div');
+        div.className = 'recording-item';
+        div.id = 'rec-item-' + rec.id;
+
+        const typeIcons = { louvor: '🎵', ministracao: '📖', outro: '📝' };
+        const typeIcon = typeIcons[rec.type] || '🎙️';
+        const typeClass = rec.type === 'ministracao' ? 'type-ministracao' : (rec.type === 'louvor' ? 'type-louvor' : 'type-outro');
+
+        const dateFormatted = new Date(rec.date).toLocaleDateString('pt-BR', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        });
+
+        const sizeMB = (rec.size / (1024 * 1024)).toFixed(1);
+
+        div.innerHTML = `
+            <div class="recording-item-icon ${typeClass}">${typeIcon}</div>
+            <div class="recording-item-info">
+                <div class="recording-item-title">${rec.title}</div>
+                <div class="recording-item-meta">
+                    <span>⏱️ ${rec.duration}</span>
+                    <span>📅 ${dateFormatted}</span>
+                    <span>💾 ${sizeMB} MB</span>
+                </div>
+            </div>
+            <div class="recording-item-actions">
+                <button class="rec-action-btn btn-play" onclick="playRecordingPreview('${rec.id}')" title="Ouvir">▶️</button>
+                <button class="rec-action-btn btn-download" onclick="downloadRecording('${rec.id}', '${rec.title.replace(/'/g, "\\'").replace(/"/g, '')}')" title="Download">⬇️</button>
+                <button class="rec-action-btn btn-delete" onclick="deleteRecording('${rec.id}')" title="Excluir">🗑️</button>
+            </div>
+        `;
+
+        container.appendChild(div);
+    });
+}
+
+function playRecordingPreview(id) {
+    // Stop any currently playing audio
+    if (recCurrentPlayingAudio) {
+        recCurrentPlayingAudio.pause();
+        recCurrentPlayingAudio.currentTime = 0;
+        // Remove playing class from all items
+        document.querySelectorAll('.recording-item.playing').forEach(el => el.classList.remove('playing'));
+        
+        // If clicking the same one, just stop
+        if (recCurrentPlayingAudio.dataset.recId === id) {
+            recCurrentPlayingAudio = null;
+            return;
+        }
+    }
+
+    const audio = new Audio(`/api/recordings/${id}`);
+    audio.dataset.recId = id;
+    
+    const item = document.getElementById('rec-item-' + id);
+    if (item) item.classList.add('playing');
+
+    audio.onended = () => {
+        if (item) item.classList.remove('playing');
+        recCurrentPlayingAudio = null;
+    };
+
+    audio.onerror = () => {
+        alert('Erro ao reproduzir gravação.');
+        if (item) item.classList.remove('playing');
+        recCurrentPlayingAudio = null;
+    };
+
+    audio.play().catch(err => {
+        console.error('[RECORDER] Playback error:', err);
+        alert('Erro ao reproduzir: ' + err.message);
+    });
+    recCurrentPlayingAudio = audio;
+}
+
+function downloadRecording(id, title) {
+    const a = document.createElement('a');
+    a.href = `/api/recordings/${id}`;
+    a.download = (title || 'gravacao') + '.webm';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+}
+
+function deleteRecording(id) {
+    if (!confirm('🗑️ Excluir esta gravação?\n\nEsta ação não pode ser desfeita.')) return;
+
+    fetch(`/api/recordings/${id}`, { method: 'DELETE' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.ok) {
+                console.log('[RECORDER] Deleted:', id);
+                loadRecordings();
+            } else {
+                alert('Erro ao excluir: ' + (data.error || 'desconhecido'));
+            }
+        })
+        .catch(err => {
+            console.error('[RECORDER] Delete error:', err);
+            alert('Erro de conexão ao excluir.');
+        });
+}
+
+// Load recordings when switching to the tab
+(function() {
+    const originalSwitchPanelTab = window.switchPanelTab;
+    // Not overriding, just hooking into tab switch to auto-load recordings
+})();
+
+// Auto-load recordings on page load (deferred)
+setTimeout(() => {
+    loadRecordings();
+}, 2000);

@@ -183,6 +183,12 @@
                     <span class="nav-label">Mídia</span>
                     <span class="nav-badge" id="badge-midia" style="display: none;">AO VIVO</span>
                 </div>
+
+                <div class="nav-item" id="btn-tab-gravador" onclick="switchPanelTab('tab-gravador')">
+                    <span class="nav-icon">🎙️</span>
+                    <span class="nav-label">Gravador</span>
+                    <span class="nav-badge" id="badge-gravador" style="display: none;">REC</span>
+                </div>
             </div>
 
             <div class="nav-section">
@@ -446,6 +452,85 @@
                             </button>
                         </section>
 
+                    </div>
+                </div>
+            </div>
+
+            <!-- GRAVADOR TAB -->
+            <div id="tab-gravador" class="panel-tab" style="display: none;">
+                <div class="top-bar">
+                    <div>
+                        <div class="page-heading">🎙️ Gravador de Áudio</div>
+                        <div class="page-sub" id="recorder-status">Pronto para gravar</div>
+                    </div>
+                    <div class="top-actions">
+                        <button class="btn-top primary" onclick="loadRecordings()">🔄 Atualizar Lista</button>
+                    </div>
+                </div>
+
+                <div class="content-columns">
+                    <!-- Left Column: Recorder Controls -->
+                    <div class="col-left">
+                        <div class="card">
+                            <div class="card-title">🔴 Gravação</div>
+                            <div class="recorder-controls-card">
+                                <!-- Type + Title -->
+                                <div class="recorder-top-fields">
+                                    <select id="rec-type">
+                                        <option value="louvor">🎵 Louvor ao Vivo</option>
+                                        <option value="ministracao">📖 Ministração</option>
+                                        <option value="outro">📝 Outro</option>
+                                    </select>
+                                    <input type="text" id="rec-title" placeholder="Título da gravação...">
+                                </div>
+
+                                <!-- Timer -->
+                                <div class="recording-timer" id="rec-timer">00:00:00</div>
+
+                                <!-- Big Record Button -->
+                                <div class="recorder-btn-wrapper">
+                                    <button class="recorder-btn" id="rec-main-btn" onclick="toggleRecording()">
+                                        🎙️
+                                    </button>
+                                    <div class="recorder-btn-label" id="rec-btn-label">GRAVAR</div>
+                                </div>
+
+                                <!-- Audio Level Meter -->
+                                <div class="audio-level-container" id="audio-level-container" style="visibility: hidden;">
+                                    <span class="audio-level-icon">🔊</span>
+                                    <div class="audio-level-bar">
+                                        <div class="audio-level-fill" id="audio-level-fill"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Secondary Controls -->
+                                <div class="recorder-secondary-btns">
+                                    <button class="recorder-action-btn btn-pause" id="rec-pause-btn" onclick="pauseRecording()" disabled>⏸️ Pausar</button>
+                                    <button class="recorder-action-btn btn-stop" id="rec-stop-btn" onclick="stopRecording()" disabled>⏹️ Parar</button>
+                                </div>
+
+                                <!-- Upload Progress -->
+                                <div class="upload-progress" id="upload-progress">
+                                    <div class="upload-progress-bar">
+                                        <div class="upload-progress-fill" id="upload-progress-fill"></div>
+                                    </div>
+                                    <div class="upload-progress-text" id="upload-progress-text">Enviando...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Recordings List -->
+                    <div class="col-right">
+                        <div class="card flex-card">
+                            <div class="card-title">📁 Gravações Salvas</div>
+                            <div id="recordings-list" class="recordings-list flex-scroll">
+                                <div class="recordings-empty">
+                                    <div class="recordings-empty-icon">🎙️</div>
+                                    Nenhuma gravação ainda.<br>Clique em Gravar para começar!
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
