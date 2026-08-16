@@ -99,7 +99,10 @@ function switchPanelTab(tabId) {
     if(tabId === 'tab-louvor') activeBtn = document.getElementById('btn-tab-louvor');
     if(tabId === 'tab-biblia') activeBtn = document.getElementById('btn-tab-biblia');
     if(tabId === 'tab-midia') activeBtn = document.getElementById('btn-tab-midia');
-    if(tabId === 'tab-gravador') activeBtn = document.getElementById('btn-tab-gravador');
+    if(tabId === 'tab-gravador') {
+        activeBtn = document.getElementById('btn-tab-gravador');
+        loadAudioInputDevices();
+    }
     if(tabId === 'tab-qr') activeBtn = document.getElementById('btn-tab-qr');
     
     if (activeBtn) activeBtn.classList.add('active');
@@ -1763,17 +1766,76 @@ function toggleRecording() {
     }
 }
 
+async function loadAudioInputDevices() {
+    const select = document.getElementById('rec-mic-select');
+    if (!select) return;
+    
+    try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+            select.innerHTML = '<option value="">🎤 Padrão do Sistema</option>';
+            return;
+        }
+
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const audioInputs = devices.filter(d => d.kind === 'audioinput');
+
+        const currentVal = select.value;
+        select.innerHTML = '';
+
+        if (audioInputs.length === 0) {
+            select.innerHTML = '<option value="">🎤 Padrão do Sistema</option>';
+            return;
+        }
+
+        audioInputs.forEach((device, index) => {
+            const option = document.createElement('option');
+            option.value = device.deviceId;
+            let label = device.label;
+            if (!label) {
+                label = `Dispositivo de Áudio ${index + 1}`;
+            }
+            if (device.deviceId === 'default') {
+                label = '🎤 Padrão do Sistema (' + label + ')';
+            }
+            option.textContent = label;
+            select.appendChild(option);
+        });
+
+        if (currentVal && Array.from(select.options).some(o => o.value === currentVal)) {
+            select.value = currentVal;
+        }
+
+        // Listen for plug/unplug events
+        if (navigator.mediaDevices.ondevicechange === null) {
+            navigator.mediaDevices.ondevicechange = loadAudioInputDevices;
+        }
+    } catch (err) {
+        console.warn('[RECORDER] Error loading audio input devices:', err);
+    }
+}
+
 async function startRecording() {
     try {
+        // Check selected audio input device
+        const selectedDeviceId = document.getElementById('rec-mic-select')?.value;
+        const audioConstraints = {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: true,
+            sampleRate: 44100
+        };
+
+        if (selectedDeviceId) {
+            audioConstraints.deviceId = { exact: selectedDeviceId };
+        }
+
         // Request microphone permission
         recStream = await navigator.mediaDevices.getUserMedia({ 
-            audio: {
-                echoCancellation: false,
-                noiseSuppression: false,
-                autoGainControl: true,
-                sampleRate: 44100
-            } 
+            audio: audioConstraints
         });
+
+        // Populate device list names now that permission is granted
+        loadAudioInputDevices();
 
         // Determine supported MIME type
         let mimeType = 'audio/webm;codecs=opus';
@@ -2376,7 +2438,8 @@ function deleteRecording(id) {
     // Not overriding, just hooking into tab switch to auto-load recordings
 })();
 
-// Auto-load recordings on page load (deferred)
+// Auto-load recordings and audio devices on page load (deferred)
 setTimeout(() => {
     loadRecordings();
+    loadAudioInputDevices();
 }, 2000);
