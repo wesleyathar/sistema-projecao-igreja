@@ -531,6 +531,167 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- MESA DE SOM VIRTUAL -->
+                        <div class="card soundboard-card">
+                            <div class="card-title-flex">
+                                <span>🎚️ Mesa de Som Virtual</span>
+                                <span class="soundboard-status-text" id="soundboard-status-text">Simulação Ativa</span>
+                            </div>
+                            <div class="mixer-container">
+                                <!-- Channel 1: Microfone -->
+                                <div class="mixer-channel" id="chan-mic">
+                                    <div class="channel-knobs">
+                                        <div class="knob-wrapper">
+                                            <span class="knob-label">GAIN</span>
+                                            <div class="knob" id="knob-mic-gain" style="transform: rotate(45deg);"></div>
+                                        </div>
+                                        <div class="knob-wrapper">
+                                            <span class="knob-label">PAN</span>
+                                            <div class="knob" id="knob-mic-pan" style="transform: rotate(0deg);"></div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="channel-fader-section">
+                                        <div class="vu-meter">
+                                            <div class="vu-meter-fill" id="vu-mic"></div>
+                                        </div>
+                                        <div class="fader-track">
+                                            <input type="range" class="fader-slider" id="fader-mic" min="0" max="100" value="75" orient="vertical">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="channel-controls">
+                                        <button class="chan-btn btn-mute" id="mute-mic" onclick="toggleMixerMute('mic')">M</button>
+                                        <button class="chan-btn btn-solo" id="solo-mic" onclick="toggleMixerSolo('mic')">S</button>
+                                    </div>
+                                    
+                                    <div class="channel-name">MIC PÚLPITO</div>
+                                </div>
+
+                                <!-- Channel 2: Louvor -->
+                                <div class="mixer-channel" id="chan-louvor">
+                                    <div class="channel-knobs">
+                                        <div class="knob-wrapper">
+                                            <span class="knob-label">GAIN</span>
+                                            <div class="knob" id="knob-louvor-gain" style="transform: rotate(20deg);"></div>
+                                        </div>
+                                        <div class="knob-wrapper">
+                                            <span class="knob-label">PAN</span>
+                                            <div class="knob" id="knob-louvor-pan" style="transform: rotate(0deg);"></div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="channel-fader-section">
+                                        <div class="vu-meter">
+                                            <div class="vu-meter-fill" id="vu-louvor"></div>
+                                        </div>
+                                        <div class="fader-track">
+                                            <input type="range" class="fader-slider" id="fader-louvor" min="0" max="100" value="70" orient="vertical">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="channel-controls">
+                                        <button class="chan-btn btn-mute" id="mute-louvor" onclick="toggleMixerMute('louvor')">M</button>
+                                        <button class="chan-btn btn-solo" id="solo-louvor" onclick="toggleMixerSolo('louvor')">S</button>
+                                    </div>
+                                    
+                                    <div class="channel-name">MIC LOUVOR</div>
+                                </div>
+
+                                <!-- Channel 3: Teclado -->
+                                <div class="mixer-channel" id="chan-inst">
+                                    <div class="channel-knobs">
+                                        <div class="knob-wrapper">
+                                            <span class="knob-label">GAIN</span>
+                                            <div class="knob" id="knob-inst-gain" style="transform: rotate(-10deg);"></div>
+                                        </div>
+                                        <div class="knob-wrapper">
+                                            <span class="knob-label">PAN</span>
+                                            <div class="knob" id="knob-inst-pan" style="transform: rotate(0deg);"></div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="channel-fader-section">
+                                        <div class="vu-meter">
+                                            <div class="vu-meter-fill" id="vu-inst"></div>
+                                        </div>
+                                        <div class="fader-track">
+                                            <input type="range" class="fader-slider" id="fader-inst" min="0" max="100" value="65" orient="vertical">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="channel-controls">
+                                        <button class="chan-btn btn-mute" id="mute-inst" onclick="toggleMixerMute('inst')">M</button>
+                                        <button class="chan-btn btn-solo" id="solo-inst" onclick="toggleMixerSolo('inst')">S</button>
+                                    </div>
+                                    
+                                    <div class="channel-name">INSTRUMENTOS</div>
+                                </div>
+
+                                <!-- Channel 4: PC Aux -->
+                                <div class="mixer-channel" id="chan-aux">
+                                    <div class="channel-knobs">
+                                        <div class="knob-wrapper">
+                                            <span class="knob-label">GAIN</span>
+                                            <div class="knob" id="knob-aux-gain" style="transform: rotate(-30deg);"></div>
+                                        </div>
+                                        <div class="knob-wrapper">
+                                            <span class="knob-label">PAN</span>
+                                            <div class="knob" id="knob-aux-pan" style="transform: rotate(-20deg);"></div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="channel-fader-section">
+                                        <div class="vu-meter">
+                                            <div class="vu-meter-fill" id="vu-aux"></div>
+                                        </div>
+                                        <div class="fader-track">
+                                            <input type="range" class="fader-slider" id="fader-aux" min="0" max="100" value="50" orient="vertical">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="channel-controls">
+                                        <button class="chan-btn btn-mute" id="mute-aux" onclick="toggleMixerMute('aux')">M</button>
+                                        <button class="chan-btn btn-solo" id="solo-aux" onclick="toggleMixerSolo('aux')">S</button>
+                                    </div>
+                                    
+                                    <div class="channel-name">AUX / PC</div>
+                                </div>
+
+                                <!-- Channel 5: Master -->
+                                <div class="mixer-channel master-channel" id="chan-master">
+                                    <div class="channel-knobs">
+                                        <div class="knob-wrapper">
+                                            <span class="knob-label">LIMIT</span>
+                                            <div class="knob" id="knob-master-limit" style="transform: rotate(90deg);"></div>
+                                        </div>
+                                        <div class="knob-wrapper">
+                                            <span class="knob-label">PAN</span>
+                                            <div class="knob" id="knob-master-pan" style="transform: rotate(0deg);"></div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="channel-fader-section">
+                                        <div class="vu-meter stereo-vu">
+                                            <div class="vu-meter-fill" id="vu-master-l"></div>
+                                        </div>
+                                        <div class="vu-meter stereo-vu">
+                                            <div class="vu-meter-fill" id="vu-master-r"></div>
+                                        </div>
+                                        <div class="fader-track master-fader-track">
+                                            <input type="range" class="fader-slider master-slider" id="fader-master" min="0" max="100" value="80" orient="vertical">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="channel-controls">
+                                        <button class="chan-btn btn-mute btn-mute-master" id="mute-master" onclick="toggleMixerMute('master')">MUTE ALL</button>
+                                    </div>
+                                    
+                                    <div class="channel-name">MASTER</div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

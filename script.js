@@ -1969,8 +1969,86 @@ function updateRecorderStatus(text) {
     if (el) el.textContent = text;
 }
 
-// --- Audio Level Meter ---
+// --- Audio Level Meter & Virtual Mixer ---
+let mixerIdleAnimFrame = null;
+const mixerChannels = ['mic', 'louvor', 'inst', 'aux'];
+
+function toggleMixerMute(channel) {
+    const btn = document.getElementById('mute-' + channel);
+    if (!btn) return;
+    btn.classList.toggle('active-mute');
+}
+
+function toggleMixerSolo(channel) {
+    const btn = document.getElementById('solo-' + channel);
+    if (!btn) return;
+    btn.classList.toggle('active-solo');
+}
+
+// Idle Animation for Virtual Mixer
+function startMixerIdleAnimation() {
+    if (mixerIdleAnimFrame) return;
+    
+    function drawIdle() {
+        if (recState !== 'idle') {
+            mixerIdleAnimFrame = null;
+            return; // Stop idle anim if recording starts
+        }
+        mixerIdleAnimFrame = requestAnimationFrame(drawIdle);
+        
+        // Random subtle bounce based on fader value
+        mixerChannels.forEach(ch => {
+            const fader = document.getElementById('fader-' + ch);
+            const vu = document.getElementById('vu-' + ch);
+            if (fader && vu) {
+                const maxVal = parseFloat(fader.value);
+                const isMuted = document.getElementById('mute-' + ch)?.classList.contains('active-mute');
+                
+                if (isMuted) {
+                    vu.style.height = '0%';
+                } else {
+                    // Slight ambient flicker: 2% to 15% of fader value
+                    const noise = Math.random() * 0.15;
+                    const val = maxVal * noise;
+                    // Apply smooth transition by CSS, just set height
+                    vu.style.height = val + '%';
+                }
+            }
+        });
+        
+        // Master idle
+        const faderMaster = document.getElementById('fader-master');
+        const vuML = document.getElementById('vu-master-l');
+        const vuMR = document.getElementById('vu-master-r');
+        const isMasterMuted = document.getElementById('mute-master')?.classList.contains('active-mute');
+        
+        if (faderMaster && vuML && vuMR) {
+            if (isMasterMuted) {
+                vuML.style.height = '0%';
+                vuMR.style.height = '0%';
+            } else {
+                const maxVal = parseFloat(faderMaster.value);
+                const noise = Math.random() * 0.15;
+                const val = maxVal * noise;
+                vuML.style.height = val + '%';
+                vuMR.style.height = (val * (0.9 + Math.random()*0.2)) + '%';
+            }
+        }
+    }
+    drawIdle();
+}
+
+function stopMixerIdleAnimation() {
+    if (mixerIdleAnimFrame) {
+        cancelAnimationFrame(mixerIdleAnimFrame);
+        mixerIdleAnimFrame = null;
+    }
+}
+
+// Start actual audio level meter for recording
 function startAudioLevelMeter(stream) {
+    stopMixerIdleAnimation(); // stop idle animation
+    
     try {
         recAudioContext = new (window.AudioContext || window.webkitAudioContext)();
         const source = recAudioContext.createMediaStreamSource(stream);
@@ -1988,10 +2066,63 @@ function startAudioLevelMeter(stream) {
             const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
             const pct = Math.min(100, (avg / 128) * 100);
             
+            // 1) Update standard UI level meter
             const fill = document.getElementById('audio-level-fill');
             if (fill) fill.style.width = pct + '%';
+            
+            // 2) Update Virtual Mixer
+            const faderMic = document.getElementById('fader-mic');
+            const vuMic = document.getElementById('vu-mic');
+            const isMicMuted = document.getElementById('mute-mic')?.classList.contains('active-mute');
+            
+            if (vuMic && faderMic) {
+                if (isMicMuted) {
+                    vuMic.style.height = '0%';
+                } else {
+                    const faderVal = parseFloat(faderMic.value) / 100;
+                    vuMic.style.height = (pct * faderVal) + '%';
+                }
+            }
+            
+            // Master updates based on mic + other channels
+            const faderMaster = document.getElementById('fader-master');
+            const vuML = document.getElementById('vu-master-l');
+            const vuMR = document.getElementById('vu-master-r');
+            const isMasterMuted = document.getElementById('mute-master')?.classList.contains('active-mute');
+            
+            if (faderMaster && vuML && vuMR) {
+                if (isMasterMuted) {
+                    vuML.style.height = '0%';
+                    vuMR.style.height = '0%';
+                } else {
+                    const masterVal = parseFloat(faderMaster.value) / 100;
+                    vuML.style.height = (pct * masterVal) + '%';
+                    vuMR.style.height = (pct * masterVal * (0.9 + Math.random()*0.2)) + '%';
+                }
+            }
+            
+            // Other channels can have slight fake background noise while recording
+            mixerChannels.forEach(ch => {
+                if(ch !== 'mic') {
+                    const f = document.getElementById('fader-' + ch);
+                    const v = document.getElementById('vu-' + ch);
+                    const m = document.getElementById('mute-' + ch)?.classList.contains('active-mute');
+                    if (f && v) {
+                        if (m) v.style.height = '0%';
+                        else v.style.height = (parseFloat(f.value) * (Math.random() * 0.1)) + '%';
+                    }
+                }
+            });
         }
         draw();
+        
+        const statusTxt = document.getElementById('soundboard-status-text');
+        if (statusTxt) {
+            statusTxt.textContent = 'CAPTAÇÃO AO VIVO';
+            statusTxt.style.color = '#ff4757';
+            statusTxt.style.background = 'rgba(255, 71, 87, 0.1)';
+            statusTxt.style.borderColor = 'rgba(255, 71, 87, 0.2)';
+        }
     } catch (err) {
         console.warn('[RECORDER] Audio level meter not available:', err);
     }
@@ -2004,7 +2135,25 @@ function stopAudioLevelMeter() {
     }
     const fill = document.getElementById('audio-level-fill');
     if (fill) fill.style.width = '0%';
+    
+    // Reset all VUs
+    document.querySelectorAll('.vu-meter-fill').forEach(el => el.style.height = '0%');
+    
+    const statusTxt = document.getElementById('soundboard-status-text');
+    if (statusTxt) {
+        statusTxt.textContent = 'Simulação Ativa';
+        statusTxt.style.color = '#2ed573';
+        statusTxt.style.background = 'rgba(46, 213, 115, 0.1)';
+        statusTxt.style.borderColor = 'rgba(46, 213, 115, 0.2)';
+    }
+    
+    // Restart idle animation after stopping
+    startMixerIdleAnimation();
 }
+
+// Initialize mixer on load if tab is active, or we can just start it globally
+setTimeout(startMixerIdleAnimation, 1500);
+
 
 // --- Upload Recording ---
 function uploadRecording(audioBlob) {

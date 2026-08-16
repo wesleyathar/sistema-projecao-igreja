@@ -2342,6 +2342,241 @@ textarea {
     color: var(--text-secondary);
 }
 
+/* ==========================================================
+   MESA DE SOM VIRTUAL (VIRTUAL MIXING CONSOLE)
+========================================================== */
+
+/* Container for soundboard */
+.soundboard-card {
+    margin-top: 10px;
+    flex-shrink: 0;
+    background: #151922;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mixer-container {
+    display: flex;
+    justify-content: space-around;
+    align-items: stretch;
+    background: #0f121a;
+    border-radius: 8px;
+    padding: 12px 8px;
+    gap: 8px;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+}
+
+.mixer-channel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #181d28;
+    border-radius: 6px;
+    padding: 10px 4px;
+    border: 1px solid rgba(255, 255, 255, 0.03);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.master-channel {
+    background: #1c2333;
+    border: 1px solid rgba(0, 168, 255, 0.2);
+    box-shadow: 0 0 12px rgba(0, 168, 255, 0.1);
+}
+
+.channel-knobs {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    width: 100%;
+}
+
+.knob-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.knob-label {
+    font-size: 8px;
+    font-weight: 700;
+    color: #4a5568;
+    margin-bottom: 2px;
+    letter-spacing: 0.5px;
+}
+
+.knob {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #3a4454 0%, #1e2530 100%);
+    border: 1px solid #10141d;
+    position: relative;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.knob::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 9px;
+    width: 2px;
+    height: 6px;
+    background: #00a8ff;
+    border-radius: 1px;
+}
+
+.master-channel .knob::after {
+    background: #ff4757;
+}
+
+.channel-fader-section {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 120px;
+    gap: 8px;
+    margin-bottom: 10px;
+    width: 100%;
+    position: relative;
+}
+
+/* VU Meters */
+.vu-meter {
+    width: 5px;
+    height: 100px;
+    background: #0c0f16;
+    border-radius: 1.5px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.8);
+}
+
+.vu-meter-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 0%;
+    background: linear-gradient(to top, 
+        #2ed573 0%, 
+        #2ed573 65%, 
+        #ffa502 80%, 
+        #ff4757 100%
+    );
+    box-shadow: 0 0 4px rgba(46, 213, 115, 0.4);
+    transition: height 0.08s ease;
+}
+
+.stereo-vu {
+    width: 4px;
+}
+
+/* Faders styling */
+.fader-slider {
+    -webkit-appearance: slider-vertical; /* Webkit browsers */
+    appearance: slider-vertical;
+    writing-mode: bt-lr;
+    width: 16px;
+    height: 100px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.fader-slider::-webkit-slider-runnable-track {
+    background: #0d1117;
+    width: 4px;
+    border-radius: 2px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.fader-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 20px;
+    width: 14px;
+    border-radius: 3px;
+    background: linear-gradient(to bottom, #d2dae2 0%, #808e9b 100%);
+    border: 1px solid #1e272e;
+    cursor: pointer;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+/* Style for Master Fader */
+.master-slider::-webkit-slider-thumb {
+    background: linear-gradient(to bottom, #ff5e57 0%, #ff3f34 100%);
+    border: 1px solid #7d0a02;
+    box-shadow: 0 3px 6px rgba(255, 63, 52, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.channel-controls {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 6px;
+}
+
+.chan-btn {
+    font-size: 8px;
+    font-weight: 800;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    border: 1px solid #10141d;
+    background: #2f3542;
+    color: #a4b0be;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.chan-btn:hover {
+    filter: brightness(1.2);
+}
+
+.chan-btn.active-mute {
+    background: #ff4757;
+    color: #fff;
+    box-shadow: 0 0 6px rgba(255, 71, 87, 0.6);
+    border-color: #ff2a3a;
+}
+
+.chan-btn.active-solo {
+    background: #ffa502;
+    color: #000;
+    box-shadow: 0 0 6px rgba(255, 165, 2, 0.6);
+    border-color: #e09000;
+}
+
+.btn-mute-master {
+    width: auto;
+    padding: 0 6px;
+    font-size: 7px;
+}
+
+.channel-name {
+    font-size: 8px;
+    font-weight: 800;
+    color: #747d8c;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-top: 4px;
+    text-align: center;
+}
+
+.soundboard-status-text {
+    font-size: 9px;
+    font-weight: 600;
+    color: #2ed573;
+    background: rgba(46, 213, 115, 0.1);
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(46, 213, 115, 0.2);
+}
+
 /* Responsive for recorder on mobile */
 @media (max-width: 768px) {
     .recorder-top-fields {
