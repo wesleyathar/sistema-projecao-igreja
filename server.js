@@ -322,7 +322,7 @@ const server = http.createServer((req, res) => {
             return;
         }
 
-        // GET — serve audio file
+        // GET — serve audio file (with Range Request support for seeking/scrubbing)
         if (req.method === 'GET') {
             let recordings = [];
             try {
@@ -341,18 +341,46 @@ const server = http.createServer((req, res) => {
                 return;
             }
             const stat = fs.statSync(audioPath);
+            const fileSize = stat.size;
             const ext = path.extname(rec.filename);
             let ctype = 'audio/webm';
             if (ext === '.ogg') ctype = 'audio/ogg';
             if (ext === '.mp4' || ext === '.m4a') ctype = 'audio/mp4';
             if (ext === '.wav') ctype = 'audio/wav';
 
-            res.writeHead(200, {
-                'Content-Type': ctype,
-                'Content-Length': stat.size,
-                'Content-Disposition': `inline; filename="${rec.title}${ext}"`
-            });
-            fs.createReadStream(audioPath).pipe(res);
+            const range = req.headers.range;
+
+            if (range) {
+                const parts = range.replace(/bytes=/, "").split("-");
+                const start = parseInt(parts[0], 10);
+                const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+
+                if (start >= fileSize || end >= fileSize) {
+                    res.writeHead(416, {
+                        'Content-Range': `bytes */${fileSize}`
+                    });
+                    return res.end();
+                }
+
+                const chunksize = (end - start) + 1;
+                const file = fs.createReadStream(audioPath, { start, end });
+                res.writeHead(206, {
+                    'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+                    'Accept-Ranges': 'bytes',
+                    'Content-Length': chunksize,
+                    'Content-Type': ctype,
+                    'Content-Disposition': `inline; filename="${encodeURIComponent(rec.title)}${ext}"`
+                });
+                file.pipe(res);
+            } else {
+                res.writeHead(200, {
+                    'Content-Length': fileSize,
+                    'Content-Type': ctype,
+                    'Accept-Ranges': 'bytes',
+                    'Content-Disposition': `inline; filename="${encodeURIComponent(rec.title)}${ext}"`
+                });
+                fs.createReadStream(audioPath).pipe(res);
+            }
             return;
         }
     }

@@ -1753,16 +1753,131 @@ let recAnalyser = null;
 let recLevelAnimFrame = null;
 let recCurrentPlayingAudio = null;
 
+let recBassNode = null;
+let recMidNode = null;
+let recTrebleNode = null;
+let recCompressorNode = null;
+
+function updateEQSettings() {
+    const bass = parseFloat(document.getElementById('eq-bass')?.value || 0);
+    const mid = parseFloat(document.getElementById('eq-mid')?.value || 0);
+    const treble = parseFloat(document.getElementById('eq-treble')?.value || 0);
+    const limiterActive = document.getElementById('rec-dsp-limiter')?.checked ?? true;
+
+    if (recBassNode) recBassNode.gain.value = bass;
+    if (recMidNode) recMidNode.gain.value = mid;
+    if (recTrebleNode) recTrebleNode.gain.value = treble;
+
+    if (recCompressorNode) {
+        if (limiterActive) {
+            recCompressorNode.threshold.value = -12;
+            recCompressorNode.ratio.value = 8;
+        } else {
+            recCompressorNode.threshold.value = 0;
+            recCompressorNode.ratio.value = 1;
+        }
+    }
+}
+
+// Fix EBML duration metadata header in recorded WebM Blob
+function fixWebmDuration(blob, durationMs) {
+    return new Promise((resolve) => {
+        if (!blob || durationMs <= 0 || !blob.type.includes('webm')) {
+            return resolve(blob);
+        }
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            try {
+                const buffer = reader.result;
+                const view = new DataView(buffer);
+                const bytes = new Uint8Array(buffer);
+
+                // Find Segment Info header [0x15, 0x49, 0xA9, 0x66]
+                let sectionPos = -1;
+                for (let i = 0; i < bytes.length - 4; i++) {
+                    if (bytes[i] === 0x15 && bytes[i + 1] === 0x49 && bytes[i + 2] === 0xA9 && bytes[i + 3] === 0x66) {
+                        sectionPos = i;
+                        break;
+                    }
+                }
+
+                if (sectionPos === -1) {
+                    return resolve(blob);
+                }
+
+                // Read section length
+                let pos = sectionPos + 4;
+                let firstByte = bytes[pos];
+                let numBytes = 1;
+                let mask = 0x80;
+                while ((firstByte & mask) === 0 && mask > 0) {
+                    numBytes++;
+                    mask >>= 1;
+                }
+                let sectionLen = firstByte & (~mask);
+                for (let i = 1; i < numBytes; i++) {
+                    sectionLen = (sectionLen << 8) | bytes[pos + i];
+                }
+                pos += numBytes;
+                const sectionEnd = pos + sectionLen;
+
+                // Look for Duration element (0x44, 0x89)
+                let durationPos = -1;
+                let p = pos;
+                while (p < sectionEnd && p < bytes.length - 2) {
+                    if (bytes[p] === 0x44 && bytes[p + 1] === 0x89) {
+                        durationPos = p;
+                        break;
+                    }
+                    p++;
+                }
+
+                if (durationPos !== -1) {
+                    // Duration element exists (0x44 0x89 0x88 ...)
+                    const valPos = durationPos + 3;
+                    if (valPos + 8 <= bytes.length) {
+                        view.setFloat64(valPos, durationMs, false); // Big-endian Float64
+                        return resolve(new Blob([buffer], { type: blob.type }));
+                    }
+                }
+
+                // Inject 11-byte Duration element (0x44, 0x89, 0x88 + 8 bytes Float64)
+                const durBuffer = new ArrayBuffer(11);
+                const durView = new DataView(durBuffer);
+                const durBytes = new Uint8Array(durBuffer);
+                durBytes[0] = 0x44;
+                durBytes[1] = 0x89;
+                durBytes[2] = 0x88;
+                durView.setFloat64(3, durationMs, false);
+
+                const part1 = buffer.slice(0, pos);
+                const part2 = buffer.slice(pos);
+                const fixedBlob = new Blob([part1, durBuffer, part2], { type: blob.type });
+                resolve(fixedBlob);
+            } catch (err) {
+                console.warn('[RECORDER] Duration header fix skipped:', err);
+                resolve(blob);
+            }
+        };
+        reader.readAsArrayBuffer(blob);
+    });
+}
+
+let recFinalDurationMs = 0;
+
 function toggleRecording() {
     if (recState === 'idle') {
         startRecording();
-    } else if (recState === 'recording' || recState === 'paused') {
-        // Toggle between recording and paused via main button
-        if (recState === 'recording') {
-            pauseRecording();
-        } else {
-            resumeRecording();
-        }
+    } else {
+        stopRecording();
+    }
+}
+
+function togglePauseResume() {
+    if (recState === 'recording') {
+        pauseRecording();
+    } else if (recState === 'paused') {
+        resumeRecording();
     }
 }
 
@@ -1849,9 +1964,13 @@ async function startRecording() {
             }
         }
 
+        // Start audio level meter & DSP processing chain
+        const processedStream = startAudioLevelMeter(recStream);
+
         const options = mimeType ? { mimeType } : {};
-        recMediaRecorder = new MediaRecorder(recStream, options);
+        recMediaRecorder = new MediaRecorder(processedStream || recStream, options);
         recAudioChunks = [];
+        recFinalDurationMs = 0;
 
         recMediaRecorder.ondataavailable = (e) => {
             if (e.data.size > 0) {
@@ -1859,8 +1978,15 @@ async function startRecording() {
             }
         };
 
-        recMediaRecorder.onstop = () => {
-            const audioBlob = new Blob(recAudioChunks, { type: recMediaRecorder.mimeType || 'audio/webm' });
+        recMediaRecorder.onstop = async () => {
+            let audioBlob = new Blob(recAudioChunks, { type: recMediaRecorder.mimeType || 'audio/webm' });
+            if (recFinalDurationMs > 0) {
+                try {
+                    audioBlob = await fixWebmDuration(audioBlob, recFinalDurationMs);
+                } catch (e) {
+                    console.warn('[RECORDER] Duration header fix error:', e);
+                }
+            }
             uploadRecording(audioBlob);
             cleanupRecordingResources();
         };
@@ -1873,12 +1999,9 @@ async function startRecording() {
         recPausedTime = 0;
         recTimerInterval = setInterval(updateRecordingTimer, 100);
 
-        // Start audio level meter
-        startAudioLevelMeter(recStream);
-
         // Update UI
         updateRecorderUI();
-        updateRecorderStatus('🔴 Gravando...');
+        updateRecorderStatus('🔴 Gravando com Processador DSP...');
 
         // Show REC badge
         const badge = document.getElementById('badge-gravador');
@@ -1922,29 +2045,32 @@ function resumeRecording() {
 
 function stopRecording() {
     if (recState === 'idle' || !recMediaRecorder) return;
-    
-    const timerEl = document.getElementById('rec-timer');
-    const duration = timerEl ? timerEl.textContent : '00:00:00';
-    
-    // Confirm if recording is longer than 5 seconds
-    const elapsedMs = recState === 'paused' ? (recPausedTime - recStartTime) : (Date.now() - recStartTime);
-    if (elapsedMs > 5000) {
-        if (!confirm('⏹️ Parar e salvar a gravação?\n\nDuração: ' + duration)) {
-            return;
-        }
+
+    if (recState === 'paused') {
+        recFinalDurationMs = recPausedTime - recStartTime;
+    } else {
+        recFinalDurationMs = Date.now() - recStartTime;
     }
-    
-    recMediaRecorder.stop();
+
     recState = 'idle';
     if (recTimerInterval) clearInterval(recTimerInterval);
+
+    try {
+        if (recMediaRecorder.state !== 'inactive') {
+            recMediaRecorder.stop();
+        }
+    } catch (e) {
+        console.warn('[RECORDER] Error stopping MediaRecorder:', e);
+    }
+
     stopAudioLevelMeter();
     updateRecorderUI();
     updateRecorderStatus('⬆️ Enviando gravação...');
-    
+
     // Hide REC badge
     const badge = document.getElementById('badge-gravador');
     if (badge) badge.style.display = 'none';
-    
+
     console.log('[RECORDER] Stopped');
 }
 
@@ -1988,40 +2114,64 @@ function updateRecorderUI() {
     const titleInput = document.getElementById('rec-title');
 
     if (recState === 'idle') {
-        mainBtn.className = 'recorder-btn';
-        mainBtn.innerHTML = '🎙️';
-        btnLabel.textContent = 'GRAVAR';
-        btnLabel.className = 'recorder-btn-label';
-        pauseBtn.disabled = true;
-        pauseBtn.innerHTML = '⏸️ Pausar';
-        stopBtn.disabled = true;
-        timerEl.className = 'recording-timer';
+        if (mainBtn) {
+            mainBtn.className = 'recorder-btn';
+            mainBtn.innerHTML = '🎙️';
+        }
+        if (btnLabel) {
+            btnLabel.textContent = 'GRAVAR';
+            btnLabel.className = 'recorder-btn-label';
+        }
+        if (pauseBtn) {
+            pauseBtn.disabled = true;
+            pauseBtn.innerHTML = '⏸️ Pausar';
+        }
+        if (stopBtn) {
+            stopBtn.disabled = true;
+        }
+        if (timerEl) timerEl.className = 'recording-timer';
         if (levelContainer) levelContainer.style.visibility = 'hidden';
         if (typeSelect) typeSelect.disabled = false;
         if (titleInput) titleInput.disabled = false;
 
     } else if (recState === 'recording') {
-        mainBtn.className = 'recorder-btn recording';
-        mainBtn.innerHTML = '⏸️';
-        btnLabel.textContent = 'GRAVANDO';
-        btnLabel.className = 'recorder-btn-label active-label';
-        pauseBtn.disabled = false;
-        pauseBtn.innerHTML = '⏸️ Pausar';
-        stopBtn.disabled = false;
-        timerEl.className = 'recording-timer rec-active';
+        if (mainBtn) {
+            mainBtn.className = 'recorder-btn stop-mode';
+            mainBtn.innerHTML = '⏹️';
+        }
+        if (btnLabel) {
+            btnLabel.textContent = 'PARAR E SALVAR';
+            btnLabel.className = 'recorder-btn-label active-label';
+        }
+        if (pauseBtn) {
+            pauseBtn.disabled = false;
+            pauseBtn.innerHTML = '⏸️ Pausar';
+        }
+        if (stopBtn) {
+            stopBtn.disabled = false;
+        }
+        if (timerEl) timerEl.className = 'recording-timer rec-active';
         if (levelContainer) levelContainer.style.visibility = 'visible';
         if (typeSelect) typeSelect.disabled = true;
         if (titleInput) titleInput.disabled = true;
 
     } else if (recState === 'paused') {
-        mainBtn.className = 'recorder-btn paused';
-        mainBtn.innerHTML = '▶️';
-        btnLabel.textContent = 'PAUSADO';
-        btnLabel.className = 'recorder-btn-label';
-        pauseBtn.disabled = false;
-        pauseBtn.innerHTML = '▶️ Retomar';
-        stopBtn.disabled = false;
-        timerEl.className = 'recording-timer';
+        if (mainBtn) {
+            mainBtn.className = 'recorder-btn stop-mode';
+            mainBtn.innerHTML = '⏹️';
+        }
+        if (btnLabel) {
+            btnLabel.textContent = 'PARAR E SALVAR';
+            btnLabel.className = 'recorder-btn-label active-label';
+        }
+        if (pauseBtn) {
+            pauseBtn.disabled = false;
+            pauseBtn.innerHTML = '▶️ Retomar';
+        }
+        if (stopBtn) {
+            stopBtn.disabled = false;
+        }
+        if (timerEl) timerEl.className = 'recording-timer';
         if (levelContainer) levelContainer.style.visibility = 'visible';
     }
 }
@@ -2107,16 +2257,59 @@ function stopMixerIdleAnimation() {
     }
 }
 
-// Start actual audio level meter for recording
+// Start actual audio level meter for recording with live DSP processing
 function startAudioLevelMeter(stream) {
     stopMixerIdleAnimation(); // stop idle animation
     
     try {
         recAudioContext = new (window.AudioContext || window.webkitAudioContext)();
-        const source = recAudioContext.createMediaStreamSource(stream);
+        const sourceNode = recAudioContext.createMediaStreamSource(stream);
+
+        // 1. High-Pass Filter (Low-Cut at 80Hz for air conditioning / mic thumps)
+        const highPass = recAudioContext.createBiquadFilter();
+        highPass.type = 'highpass';
+        highPass.frequency.value = 80;
+
+        // 2. 3-Band Equalizer
+        recBassNode = recAudioContext.createBiquadFilter();
+        recBassNode.type = 'lowshelf';
+        recBassNode.frequency.value = 150;
+
+        recMidNode = recAudioContext.createBiquadFilter();
+        recMidNode.type = 'peaking';
+        recMidNode.frequency.value = 1000;
+        recMidNode.Q.value = 1;
+
+        recTrebleNode = recAudioContext.createBiquadFilter();
+        recTrebleNode.type = 'highshelf';
+        recTrebleNode.frequency.value = 4000;
+
+        // 3. Dynamics Compressor / Peak Limiter
+        recCompressorNode = recAudioContext.createDynamicsCompressor();
+        recCompressorNode.threshold.value = -12;
+        recCompressorNode.knee.value = 10;
+        recCompressorNode.ratio.value = 8;
+        recCompressorNode.attack.value = 0.003;
+        recCompressorNode.release.value = 0.25;
+
+        // Apply UI slider values
+        updateEQSettings();
+
+        // 4. MediaStreamDestination for MediaRecorder
+        const processedDest = recAudioContext.createMediaStreamDestination();
+
+        // Connect chain: sourceNode -> highPass -> bass -> mid -> treble -> compressor -> processedDest
+        sourceNode.connect(highPass);
+        highPass.connect(recBassNode);
+        recBassNode.connect(recMidNode);
+        recMidNode.connect(recTrebleNode);
+        recTrebleNode.connect(recCompressorNode);
+        recCompressorNode.connect(processedDest);
+
+        // Connect Analyser for VU meters
         recAnalyser = recAudioContext.createAnalyser();
         recAnalyser.fftSize = 256;
-        source.connect(recAnalyser);
+        recCompressorNode.connect(recAnalyser);
 
         const dataArray = new Uint8Array(recAnalyser.frequencyBinCount);
 
@@ -2180,13 +2373,16 @@ function startAudioLevelMeter(stream) {
         
         const statusTxt = document.getElementById('soundboard-status-text');
         if (statusTxt) {
-            statusTxt.textContent = 'CAPTAÇÃO AO VIVO';
+            statusTxt.textContent = 'CAPTAÇÃO AO VIVO (DSP ATIVO)';
             statusTxt.style.color = '#ff4757';
             statusTxt.style.background = 'rgba(255, 71, 87, 0.1)';
             statusTxt.style.borderColor = 'rgba(255, 71, 87, 0.2)';
         }
+
+        return processedDest.stream;
     } catch (err) {
         console.warn('[RECORDER] Audio level meter not available:', err);
+        return stream;
     }
 }
 
@@ -2332,6 +2528,7 @@ function renderRecordings(recordings) {
         const div = document.createElement('div');
         div.className = 'recording-item';
         div.id = 'rec-item-' + rec.id;
+        div.style.flexWrap = 'wrap';
 
         const typeIcons = { louvor: '🎵', ministracao: '📖', outro: '📝' };
         const typeIcon = typeIcons[rec.type] || '🎙️';
@@ -2345,19 +2542,27 @@ function renderRecordings(recordings) {
         const sizeMB = (rec.size / (1024 * 1024)).toFixed(1);
 
         div.innerHTML = `
-            <div class="recording-item-icon ${typeClass}">${typeIcon}</div>
-            <div class="recording-item-info">
-                <div class="recording-item-title">${rec.title}</div>
-                <div class="recording-item-meta">
-                    <span>⏱️ ${rec.duration}</span>
-                    <span>📅 ${dateFormatted}</span>
-                    <span>💾 ${sizeMB} MB</span>
+            <div style="display: flex; align-items: center; width: 100%;">
+                <div class="recording-item-icon ${typeClass}">${typeIcon}</div>
+                <div class="recording-item-info">
+                    <div class="recording-item-title">${rec.title}</div>
+                    <div class="recording-item-meta">
+                        <span>⏱️ ${rec.duration}</span>
+                        <span>📅 ${dateFormatted}</span>
+                        <span>💾 ${sizeMB} MB</span>
+                    </div>
+                </div>
+                <div class="recording-item-actions">
+                    <button class="rec-action-btn btn-play" onclick="playRecordingPreview('${rec.id}')" title="Ouvir / Player">▶️</button>
+                    <button class="rec-action-btn btn-download" onclick="downloadRecording('${rec.id}', '${rec.title.replace(/'/g, "\\'").replace(/"/g, '')}')" title="Download">⬇️</button>
+                    <button class="rec-action-btn btn-delete" onclick="deleteRecording('${rec.id}')" title="Excluir">🗑️</button>
                 </div>
             </div>
-            <div class="recording-item-actions">
-                <button class="rec-action-btn btn-play" onclick="playRecordingPreview('${rec.id}')" title="Ouvir">▶️</button>
-                <button class="rec-action-btn btn-download" onclick="downloadRecording('${rec.id}', '${rec.title.replace(/'/g, "\\'").replace(/"/g, '')}')" title="Download">⬇️</button>
-                <button class="rec-action-btn btn-delete" onclick="deleteRecording('${rec.id}')" title="Excluir">🗑️</button>
+            <div class="recording-player-box" id="player-box-${rec.id}" style="display: none; width: 100%; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1);">
+                <audio id="audio-el-${rec.id}" controls preload="metadata" style="width: 100%; height: 38px; border-radius: 8px; outline: none;">
+                    <source src="/api/recordings/${rec.id}" type="audio/webm">
+                    Seu navegador não suporta a reprodução deste áudio.
+                </audio>
             </div>
         `;
 
@@ -2366,42 +2571,33 @@ function renderRecordings(recordings) {
 }
 
 function playRecordingPreview(id) {
-    // Stop any currently playing audio
-    if (recCurrentPlayingAudio) {
-        recCurrentPlayingAudio.pause();
-        recCurrentPlayingAudio.currentTime = 0;
-        // Remove playing class from all items
-        document.querySelectorAll('.recording-item.playing').forEach(el => el.classList.remove('playing'));
-        
-        // If clicking the same one, just stop
-        if (recCurrentPlayingAudio.dataset.recId === id) {
-            recCurrentPlayingAudio = null;
-            return;
-        }
-    }
-
-    const audio = new Audio(`/api/recordings/${id}`);
-    audio.dataset.recId = id;
-    
+    const box = document.getElementById('player-box-' + id);
+    const audio = document.getElementById('audio-el-' + id);
     const item = document.getElementById('rec-item-' + id);
-    if (item) item.classList.add('playing');
+    if (!box || !audio) return;
 
-    audio.onended = () => {
-        if (item) item.classList.remove('playing');
-        recCurrentPlayingAudio = null;
-    };
+    const isHidden = box.style.display === 'none';
 
-    audio.onerror = () => {
-        alert('Erro ao reproduzir gravação.');
-        if (item) item.classList.remove('playing');
-        recCurrentPlayingAudio = null;
-    };
-
-    audio.play().catch(err => {
-        console.error('[RECORDER] Playback error:', err);
-        alert('Erro ao reproduzir: ' + err.message);
+    // Pause all other audio players
+    document.querySelectorAll('.recording-player-box').forEach(el => {
+        if (el.id !== 'player-box-' + id) {
+            el.style.display = 'none';
+            const a = el.querySelector('audio');
+            if (a) { a.pause(); }
+        }
     });
-    recCurrentPlayingAudio = audio;
+
+    if (isHidden) {
+        box.style.display = 'block';
+        if (item) item.classList.add('playing');
+        audio.play().catch(err => {
+            console.warn('[RECORDER] Audio play error:', err);
+        });
+    } else {
+        box.style.display = 'none';
+        if (item) item.classList.remove('playing');
+        audio.pause();
+    }
 }
 
 function downloadRecording(id, title) {

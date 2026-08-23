@@ -1816,8 +1816,8 @@ textarea {
     .flex-card { flex: none !important; height: 400px; }
 }
 
-.col-left { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
-.col-right { flex: 1; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+.col-left { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; max-height: 100%; }
+.col-right { flex: 1; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; max-height: 100%; }
 
 /* Cards */
 .card {
@@ -1963,13 +1963,13 @@ textarea {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 20px;
-    padding: 30px 20px;
+    gap: 10px;
+    padding: 12px 10px;
 }
 
 .recorder-top-fields {
     display: flex;
-    gap: 12px;
+    gap: 10px;
     width: 100%;
     max-width: 600px;
 }
@@ -1977,12 +1977,12 @@ textarea {
 .recorder-top-fields select,
 .recorder-top-fields input {
     flex: 1;
-    padding: 10px 14px;
+    padding: 8px 10px;
     border-radius: 10px;
     border: 1px solid rgba(255,255,255,0.08);
     background: var(--bg-input);
     color: var(--text-primary);
-    font-size: 14px;
+    font-size: 13px;
     font-family: 'Inter', sans-serif;
     transition: border-color 0.3s;
 }
@@ -1998,12 +1998,12 @@ textarea {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
+    gap: 8px;
 }
 
 .recorder-btn {
-    width: 90px;
-    height: 90px;
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
     border: 4px solid rgba(255, 71, 87, 0.4);
     background: linear-gradient(135deg, #ff4757, #ff6b81);
@@ -2011,7 +2011,7 @@ textarea {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 36px;
+    font-size: 30px;
     color: white;
     transition: all 0.3s ease;
     box-shadow: 0 0 0 0 rgba(255, 71, 87, 0);
@@ -2040,6 +2040,13 @@ textarea {
     box-shadow: 0 0 20px rgba(255, 165, 2, 0.3);
 }
 
+.recorder-btn.stop-mode {
+    animation: pulse-rec 1.5s ease-in-out infinite;
+    background: linear-gradient(135deg, #ff4757, #ff6b81);
+    border-color: #ff4757;
+    box-shadow: 0 0 25px rgba(255, 71, 87, 0.6);
+}
+
 @keyframes pulse-rec {
     0%   { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.6); }
     50%  { box-shadow: 0 0 0 18px rgba(255, 71, 87, 0); }
@@ -2053,7 +2060,7 @@ textarea {
 }
 
 .recorder-btn-label {
-    font-size: 13px;
+    font-size: 12px;
     color: var(--text-secondary);
     font-weight: 500;
     text-transform: uppercase;
@@ -2067,12 +2074,12 @@ textarea {
 
 /* Timer */
 .recording-timer {
-    font-size: 42px;
+    font-size: 32px;
     font-weight: 700;
     font-family: 'Inter', monospace;
     color: var(--text-primary);
     letter-spacing: 3px;
-    padding: 5px 0;
+    padding: 2px 0;
     text-shadow: 0 0 8px rgba(0, 168, 255, 0.15);
 }
 
