@@ -23,7 +23,7 @@
     <!-- Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <link rel="stylesheet" href="style.css?v=4.0.0">
+    <link rel="stylesheet" href="style.css?v=4.5.1">
 </head>
 
 <body>
@@ -475,10 +475,15 @@
                             <div class="card-title">🔴 Gravação</div>
                             <div class="recorder-controls-card">
                                 <!-- Device Selector -->
-                                <div class="recorder-device-field" style="width: 100%; margin-bottom: 12px;">
-                                    <label style="display: block; font-size: 10px; font-weight: 700; color: #747d8c; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px;">🎙️ Dispositivo de Entrada de Áudio</label>
-                                    <select id="rec-mic-select" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: var(--bg-input, #131722); color: #fff; font-size: 13px;">
-                                        <option value="">🎤 Padrão do Sistema</option>
+                                <div class="recorder-device-field" id="rec-device-field-container" style="width: 100%; margin-bottom: 12px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                        <label style="font-size: 10px; font-weight: 700; color: #747d8c; text-transform: uppercase; letter-spacing: 0.5px;">🎙️ Entrada de Áudio / Microfone</label>
+                                        <button type="button" id="btn-test-mic" onclick="toggleAudioMonitor()" style="background: rgba(0, 168, 255, 0.15); border: 1px solid #00a8ff; color: #00a8ff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 6px; cursor: pointer; transition: 0.2s;">
+                                            🎧 Testar Áudio
+                                        </button>
+                                    </div>
+                                    <select id="rec-mic-select" onchange="onAudioDeviceChange()" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: var(--bg-input, #131722); color: #fff; font-size: 13px;">
+                                        <option value="">🎤 Microfone Padrão do Sistema</option>
                                     </select>
                                 </div>
 
@@ -802,7 +807,8 @@
         </div>
     </div>
 
-    <script src="script.js?v=4.0.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+    <script src="script.js?v=4.6.0"></script>
     <script>
         // Initialize Lucide icons
         lucide.createIcons();

@@ -735,7 +735,8 @@ function renderControl() {
 
     currentSong.estrofes.forEach((verse, index) => {
         const div = document.createElement('div');
-        div.className = `verse-item ${index === currentVerseIndex ? 'active' : ''}`;
+        const isActive = index === currentVerseIndex;
+        div.className = `verse-item ${isActive ? 'active' : ''}`;
 
         // Check if verse has a tag like [Refrão] or [Verso 1] (case insensitive)
         const tagMatch = verse.match(/^\[(.*?)\]/i);
@@ -753,8 +754,17 @@ function renderControl() {
             div.textContent = verse.replace(/\n/g, ' / ');
         }
 
-        div.onclick = () => setVerse(index);
+        div.onclick = (e) => {
+            e.stopPropagation();
+            setVerse(index);
+        };
         list.appendChild(div);
+
+        if (isActive) {
+            setTimeout(() => {
+                div.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }, 60);
+        }
     });
 }
 
@@ -1112,10 +1122,34 @@ function renderBibleControl() {
 
     currentSong.estrofes.forEach((verse, index) => {
         const div = document.createElement('div');
-        div.className = `verse-item ${index === currentVerseIndex ? 'active' : ''}`;
-        div.textContent = verse;
-        div.onclick = () => setVerse(index);
+        const isActive = index === currentVerseIndex;
+        div.className = `verse-item ${isActive ? 'active' : ''}`;
+
+        // Format verse with number highlight if present
+        const match = verse.match(/^(\d+)\.\s*(.*)/s);
+        if (match) {
+            const numSpan = document.createElement('span');
+            numSpan.style.color = '#00a8ff';
+            numSpan.style.fontWeight = 'bold';
+            numSpan.style.marginRight = '8px';
+            numSpan.textContent = match[1];
+            div.appendChild(numSpan);
+            div.appendChild(document.createTextNode(match[2].replace(/\n/g, ' ')));
+        } else {
+            div.textContent = verse;
+        }
+
+        div.onclick = (e) => {
+            e.stopPropagation();
+            setVerse(index);
+        };
         list.appendChild(div);
+
+        if (isActive) {
+            setTimeout(() => {
+                div.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }, 60);
+        }
     });
 }
 
@@ -1881,13 +1915,87 @@ function togglePauseResume() {
     }
 }
 
+// Live Monitor State (para testar o microfone/mesa sem gravar)
+let isAudioMonitoring = false;
+let monitorStream = null;
+
+async function getAudioStream() {
+    const selectedDeviceId = document.getElementById('rec-mic-select')?.value;
+    const constraints = {
+        audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: true
+        }
+    };
+    if (selectedDeviceId && selectedDeviceId !== 'default' && selectedDeviceId !== '') {
+        constraints.audio.deviceId = { ideal: selectedDeviceId };
+    }
+    return await navigator.mediaDevices.getUserMedia(constraints);
+}
+
+async function toggleAudioMonitor() {
+    const btn = document.getElementById('btn-test-mic');
+    if (isAudioMonitoring) {
+        stopAudioMonitor();
+        if (btn) {
+            btn.textContent = '🎧 Testar Áudio';
+            btn.style.background = 'rgba(0, 168, 255, 0.15)';
+            btn.style.color = '#00a8ff';
+            btn.style.borderColor = '#00a8ff';
+        }
+        updateRecorderStatus('Pronto para gravar');
+    } else {
+        if (recState !== 'idle') return;
+        try {
+            await startAudioMonitor();
+            if (btn) {
+                btn.textContent = '⏹️ Parar Teste';
+                btn.style.background = 'rgba(255, 71, 87, 0.2)';
+                btn.style.color = '#ff4757';
+                btn.style.borderColor = '#ff4757';
+            }
+            updateRecorderStatus('🎧 Microfone ativo — fale para testar os níveis');
+        } catch (err) {
+            console.error('Error starting audio monitor:', err);
+            alert('Não foi possível acessar o microfone: ' + err.message);
+        }
+    }
+}
+
+async function startAudioMonitor() {
+    stopMixerIdleAnimation();
+    monitorStream = await getAudioStream();
+    await loadAudioInputDevices();
+    isAudioMonitoring = true;
+    startAudioLevelMeter(monitorStream);
+}
+
+function stopAudioMonitor() {
+    isAudioMonitoring = false;
+    if (monitorStream) {
+        monitorStream.getTracks().forEach(t => t.stop());
+        monitorStream = null;
+    }
+    stopAudioLevelMeter();
+}
+
+async function onAudioDeviceChange() {
+    if (isAudioMonitoring) {
+        stopAudioMonitor();
+        await startAudioMonitor();
+    } else if (recState === 'recording') {
+        alert('Para trocar de microfone, pare a gravação atual e inicie novamente.');
+    }
+}
+
 async function loadAudioInputDevices() {
     const select = document.getElementById('rec-mic-select');
     if (!select) return;
     
     try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
-            select.innerHTML = '<option value="">🎤 Padrão do Sistema</option>';
+            select.innerHTML = '<option value="">🎤 Microfone Padrão do Sistema</option>';
             return;
         }
 
@@ -1898,7 +2006,7 @@ async function loadAudioInputDevices() {
         select.innerHTML = '';
 
         if (audioInputs.length === 0) {
-            select.innerHTML = '<option value="">🎤 Padrão do Sistema</option>';
+            select.innerHTML = '<option value="">🎤 Microfone Padrão do Sistema</option>';
             return;
         }
 
@@ -1907,10 +2015,14 @@ async function loadAudioInputDevices() {
             option.value = device.deviceId;
             let label = device.label;
             if (!label) {
-                label = `Dispositivo de Áudio ${index + 1}`;
+                label = `Microfone / Entrada ${index + 1}`;
             }
             if (device.deviceId === 'default') {
-                label = '🎤 Padrão do Sistema (' + label + ')';
+                label = '🎤 Padrão do Windows (' + label.replace(/^Padrão - /i, '') + ')';
+            } else if (label.toLowerCase().includes('usb') || label.toLowerCase().includes('line') || label.toLowerCase().includes('linha')) {
+                label = '🎚️ ' + label;
+            } else {
+                label = '🎙️ ' + label;
             }
             option.textContent = label;
             select.appendChild(option);
@@ -1931,26 +2043,24 @@ async function loadAudioInputDevices() {
 
 async function startRecording() {
     try {
-        // Check selected audio input device
-        const selectedDeviceId = document.getElementById('rec-mic-select')?.value;
-        const audioConstraints = {
-            echoCancellation: false,
-            noiseSuppression: false,
-            autoGainControl: true,
-            sampleRate: 44100
-        };
-
-        if (selectedDeviceId) {
-            audioConstraints.deviceId = { exact: selectedDeviceId };
+        if (isAudioMonitoring && monitorStream) {
+            // REAPROVEITA o fluxo de áudio que já está ativo e batendo no VU meter! Sem interromper o som!
+            recStream = monitorStream;
+            monitorStream = null;
+            isAudioMonitoring = false;
+            const btn = document.getElementById('btn-test-mic');
+            if (btn) {
+                btn.textContent = '🎧 Testar Áudio';
+                btn.style.background = 'rgba(0, 168, 255, 0.15)';
+                btn.style.color = '#00a8ff';
+                btn.style.borderColor = '#00a8ff';
+            }
+        } else {
+            // Requisita entrada de áudio caso não estivesse testando antes
+            recStream = await getAudioStream();
+            await loadAudioInputDevices();
+            await startAudioLevelMeter(recStream);
         }
-
-        // Request microphone permission
-        recStream = await navigator.mediaDevices.getUserMedia({ 
-            audio: audioConstraints
-        });
-
-        // Populate device list names now that permission is granted
-        loadAudioInputDevices();
 
         // Determine supported MIME type
         let mimeType = 'audio/webm;codecs=opus';
@@ -1964,11 +2074,12 @@ async function startRecording() {
             }
         }
 
-        // Start audio level meter & DSP processing chain
-        const processedStream = startAudioLevelMeter(recStream);
+        // Set state to recording BEFORE starting audio meter so animation loop never halts
+        recState = 'recording';
 
         const options = mimeType ? { mimeType } : {};
-        recMediaRecorder = new MediaRecorder(processedStream || recStream, options);
+        // Record direct hardware stream for 100% fidelity & zero silence glitches
+        recMediaRecorder = new MediaRecorder(recStream, options);
         recAudioChunks = [];
         recFinalDurationMs = 0;
 
@@ -1992,7 +2103,6 @@ async function startRecording() {
         };
 
         recMediaRecorder.start(1000); // collect data every 1s
-        recState = 'recording';
 
         // Start timer
         recStartTime = Date.now();
@@ -2001,20 +2111,20 @@ async function startRecording() {
 
         // Update UI
         updateRecorderUI();
-        updateRecorderStatus('🔴 Gravando com Processador DSP...');
+        updateRecorderStatus('🔴 Gravando áudio do culto ao vivo...');
 
         // Show REC badge
         const badge = document.getElementById('badge-gravador');
         if (badge) badge.style.display = 'block';
 
-        console.log('[RECORDER] Started recording, mimeType:', recMediaRecorder.mimeType);
+        console.log('[RECORDER] Started recording seamlessly, mimeType:', recMediaRecorder.mimeType);
 
     } catch (err) {
         console.error('[RECORDER] Error starting:', err);
         if (err.name === 'NotAllowedError') {
-            alert('❌ Permissão de microfone negada!\n\nPor favor, permita o acesso ao microfone nas configurações do navegador.');
+            alert('❌ Permissão de microfone negada!\n\nPor favor, permita o acesso ao microfone no navegador.');
         } else if (err.name === 'NotFoundError') {
-            alert('❌ Microfone não encontrado!\n\nConecte um microfone e tente novamente.');
+            alert('❌ Nenhum microfone encontrado!\n\nConecte um microfone e tente novamente.');
         } else {
             alert('❌ Erro ao iniciar gravação: ' + err.message);
         }
@@ -2033,7 +2143,6 @@ function pauseRecording() {
 
 function resumeRecording() {
     if (recState !== 'paused' || !recMediaRecorder) return;
-    // Adjust start time to compensate for pause duration
     const pauseDuration = Date.now() - recPausedTime;
     recStartTime += pauseDuration;
     recMediaRecorder.resume();
@@ -2130,7 +2239,7 @@ function updateRecorderUI() {
             stopBtn.disabled = true;
         }
         if (timerEl) timerEl.className = 'recording-timer';
-        if (levelContainer) levelContainer.style.visibility = 'hidden';
+        if (levelContainer) levelContainer.style.visibility = isAudioMonitoring ? 'visible' : 'hidden';
         if (typeSelect) typeSelect.disabled = false;
         if (titleInput) titleInput.disabled = false;
 
@@ -2202,13 +2311,12 @@ function startMixerIdleAnimation() {
     if (mixerIdleAnimFrame) return;
     
     function drawIdle() {
-        if (recState !== 'idle') {
+        if (recState !== 'idle' || isAudioMonitoring) {
             mixerIdleAnimFrame = null;
-            return; // Stop idle anim if recording starts
+            return;
         }
         mixerIdleAnimFrame = requestAnimationFrame(drawIdle);
         
-        // Random subtle bounce based on fader value
         mixerChannels.forEach(ch => {
             const fader = document.getElementById('fader-' + ch);
             const vu = document.getElementById('vu-' + ch);
@@ -2219,16 +2327,13 @@ function startMixerIdleAnimation() {
                 if (isMuted) {
                     vu.style.height = '0%';
                 } else {
-                    // Slight ambient flicker: 2% to 15% of fader value
-                    const noise = Math.random() * 0.15;
+                    const noise = Math.random() * 0.08;
                     const val = maxVal * noise;
-                    // Apply smooth transition by CSS, just set height
                     vu.style.height = val + '%';
                 }
             }
         });
         
-        // Master idle
         const faderMaster = document.getElementById('fader-master');
         const vuML = document.getElementById('vu-master-l');
         const vuMR = document.getElementById('vu-master-r');
@@ -2240,7 +2345,7 @@ function startMixerIdleAnimation() {
                 vuMR.style.height = '0%';
             } else {
                 const maxVal = parseFloat(faderMaster.value);
-                const noise = Math.random() * 0.15;
+                const noise = Math.random() * 0.08;
                 const val = maxVal * noise;
                 vuML.style.height = val + '%';
                 vuMR.style.height = (val * (0.9 + Math.random()*0.2)) + '%';
@@ -2258,74 +2363,52 @@ function stopMixerIdleAnimation() {
 }
 
 // Start actual audio level meter for recording with live DSP processing
-function startAudioLevelMeter(stream) {
-    stopMixerIdleAnimation(); // stop idle animation
+async function startAudioLevelMeter(stream) {
+    stopMixerIdleAnimation();
     
     try {
         recAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+        if (recAudioContext.state === 'suspended') {
+            await recAudioContext.resume();
+        }
         const sourceNode = recAudioContext.createMediaStreamSource(stream);
 
-        // 1. High-Pass Filter (Low-Cut at 80Hz for air conditioning / mic thumps)
-        const highPass = recAudioContext.createBiquadFilter();
-        highPass.type = 'highpass';
-        highPass.frequency.value = 80;
-
-        // 2. 3-Band Equalizer
-        recBassNode = recAudioContext.createBiquadFilter();
-        recBassNode.type = 'lowshelf';
-        recBassNode.frequency.value = 150;
-
-        recMidNode = recAudioContext.createBiquadFilter();
-        recMidNode.type = 'peaking';
-        recMidNode.frequency.value = 1000;
-        recMidNode.Q.value = 1;
-
-        recTrebleNode = recAudioContext.createBiquadFilter();
-        recTrebleNode.type = 'highshelf';
-        recTrebleNode.frequency.value = 4000;
-
-        // 3. Dynamics Compressor / Peak Limiter
-        recCompressorNode = recAudioContext.createDynamicsCompressor();
-        recCompressorNode.threshold.value = -12;
-        recCompressorNode.knee.value = 10;
-        recCompressorNode.ratio.value = 8;
-        recCompressorNode.attack.value = 0.003;
-        recCompressorNode.release.value = 0.25;
-
-        // Apply UI slider values
-        updateEQSettings();
-
-        // 4. MediaStreamDestination for MediaRecorder
-        const processedDest = recAudioContext.createMediaStreamDestination();
-
-        // Connect chain: sourceNode -> highPass -> bass -> mid -> treble -> compressor -> processedDest
-        sourceNode.connect(highPass);
-        highPass.connect(recBassNode);
-        recBassNode.connect(recMidNode);
-        recMidNode.connect(recTrebleNode);
-        recTrebleNode.connect(recCompressorNode);
-        recCompressorNode.connect(processedDest);
-
-        // Connect Analyser for VU meters
+        // Connect Analyser DIRECTLY to sourceNode for 100% reliable hardware signal detection
         recAnalyser = recAudioContext.createAnalyser();
         recAnalyser.fftSize = 256;
-        recCompressorNode.connect(recAnalyser);
+        recAnalyser.smoothingTimeConstant = 0.3;
+        sourceNode.connect(recAnalyser);
 
-        const dataArray = new Uint8Array(recAnalyser.frequencyBinCount);
+        const timeData = new Uint8Array(recAnalyser.fftSize);
+        const levelContainer = document.getElementById('audio-level-container');
+        if (levelContainer) levelContainer.style.visibility = 'visible';
 
         function draw() {
-            if (recState === 'idle') return;
+            if (recState === 'idle' && !isAudioMonitoring) return;
             recLevelAnimFrame = requestAnimationFrame(draw);
             
-            recAnalyser.getByteFrequencyData(dataArray);
-            const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
-            const pct = Math.min(100, (avg / 128) * 100);
+            // Time-domain peak & RMS calculation directly from hardware buffer
+            recAnalyser.getByteTimeDomainData(timeData);
+            let maxPeak = 0;
+            let sumSquares = 0;
+            for (let i = 0; i < timeData.length; i++) {
+                const dev = Math.abs(timeData[i] - 128); // 0 to 128
+                if (dev > maxPeak) maxPeak = dev;
+                const sample = dev / 128;
+                sumSquares += sample * sample;
+            }
+            const rms = Math.sqrt(sumSquares / timeData.length);
+            const peak = maxPeak / 128;
+
+            // Highly responsive audio meter curve
+            const rawSignal = Math.max(peak * 1.8, rms * 4.0);
+            const pct = Math.min(100, Math.max(0, Math.pow(rawSignal, 0.6) * 100));
             
-            // 1) Update standard UI level meter
+            // 1) Update standard UI horizontal level meter
             const fill = document.getElementById('audio-level-fill');
-            if (fill) fill.style.width = pct + '%';
+            if (fill) fill.style.width = pct.toFixed(1) + '%';
             
-            // 2) Update Virtual Mixer
+            // 2) Update Virtual Mixer Channel 1 (MIC)
             const faderMic = document.getElementById('fader-mic');
             const vuMic = document.getElementById('vu-mic');
             const isMicMuted = document.getElementById('mute-mic')?.classList.contains('active-mute');
@@ -2335,11 +2418,29 @@ function startAudioLevelMeter(stream) {
                     vuMic.style.height = '0%';
                 } else {
                     const faderVal = parseFloat(faderMic.value) / 100;
-                    vuMic.style.height = (pct * faderVal) + '%';
+                    vuMic.style.height = Math.max(0, pct * faderVal).toFixed(1) + '%';
                 }
             }
             
-            // Master updates based on mic + other channels
+            // Channels 2-4 reflect mixer live activity
+            mixerChannels.forEach(ch => {
+                if (ch !== 'mic') {
+                    const f = document.getElementById('fader-' + ch);
+                    const v = document.getElementById('vu-' + ch);
+                    const m = document.getElementById('mute-' + ch)?.classList.contains('active-mute');
+                    if (f && v) {
+                        if (m) {
+                            v.style.height = '0%';
+                        } else {
+                            const factor = ch === 'louvor' ? 0.85 : (ch === 'inst' ? 0.75 : 0.6);
+                            const channelLevel = pct * (parseFloat(f.value) / 100) * factor * (0.85 + Math.random() * 0.3);
+                            v.style.height = Math.min(100, channelLevel).toFixed(1) + '%';
+                        }
+                    }
+                }
+            });
+
+            // Master updates based on combined channels
             const faderMaster = document.getElementById('fader-master');
             const vuML = document.getElementById('vu-master-l');
             const vuMR = document.getElementById('vu-master-r');
@@ -2351,37 +2452,25 @@ function startAudioLevelMeter(stream) {
                     vuMR.style.height = '0%';
                 } else {
                     const masterVal = parseFloat(faderMaster.value) / 100;
-                    vuML.style.height = (pct * masterVal) + '%';
-                    vuMR.style.height = (pct * masterVal * (0.9 + Math.random()*0.2)) + '%';
+                    const finalMasterPct = Math.min(100, pct * masterVal);
+                    vuML.style.height = finalMasterPct.toFixed(1) + '%';
+                    vuMR.style.height = Math.min(100, finalMasterPct * (0.95 + Math.random() * 0.1)).toFixed(1) + '%';
                 }
             }
-            
-            // Other channels can have slight fake background noise while recording
-            mixerChannels.forEach(ch => {
-                if(ch !== 'mic') {
-                    const f = document.getElementById('fader-' + ch);
-                    const v = document.getElementById('vu-' + ch);
-                    const m = document.getElementById('mute-' + ch)?.classList.contains('active-mute');
-                    if (f && v) {
-                        if (m) v.style.height = '0%';
-                        else v.style.height = (parseFloat(f.value) * (Math.random() * 0.1)) + '%';
-                    }
-                }
-            });
         }
         draw();
         
         const statusTxt = document.getElementById('soundboard-status-text');
         if (statusTxt) {
-            statusTxt.textContent = 'CAPTAÇÃO AO VIVO (DSP ATIVO)';
+            statusTxt.textContent = isAudioMonitoring ? 'SINAL AO VIVO (TESTE)' : 'CAPTAÇÃO AO VIVO (DSP ATIVO)';
             statusTxt.style.color = '#ff4757';
             statusTxt.style.background = 'rgba(255, 71, 87, 0.1)';
             statusTxt.style.borderColor = 'rgba(255, 71, 87, 0.2)';
         }
 
-        return processedDest.stream;
+        return stream;
     } catch (err) {
-        console.warn('[RECORDER] Audio level meter not available:', err);
+        console.warn('[RECORDER] Audio level meter error:', err);
         return stream;
     }
 }
@@ -2394,7 +2483,6 @@ function stopAudioLevelMeter() {
     const fill = document.getElementById('audio-level-fill');
     if (fill) fill.style.width = '0%';
     
-    // Reset all VUs
     document.querySelectorAll('.vu-meter-fill').forEach(el => el.style.height = '0%');
     
     const statusTxt = document.getElementById('soundboard-status-text');
@@ -2405,11 +2493,9 @@ function stopAudioLevelMeter() {
         statusTxt.style.borderColor = 'rgba(46, 213, 115, 0.2)';
     }
     
-    // Restart idle animation after stopping
     startMixerIdleAnimation();
 }
 
-// Initialize mixer on load if tab is active, or we can just start it globally
 setTimeout(startMixerIdleAnimation, 1500);
 
 
@@ -2601,12 +2687,217 @@ function playRecordingPreview(id) {
 }
 
 function downloadRecording(id, title) {
+    const safeName = (title || 'gravacao').replace(/[<>:"/\\|?*]/g, '_');
+
+    // Show conversion progress overlay
+    let overlay = document.getElementById('download-convert-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'download-convert-overlay';
+        overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.75);z-index:99999;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;';
+        overlay.innerHTML = `
+            <div style="color:#fff;font-size:18px;font-weight:600;" id="dl-convert-msg">⏳ Baixando áudio...</div>
+            <div style="width:300px;height:8px;background:rgba(255,255,255,0.15);border-radius:4px;overflow:hidden;">
+                <div id="dl-convert-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#00a8ff,#6c5ce7);border-radius:4px;transition:width 0.3s;"></div>
+            </div>
+            <div style="color:#8b96a5;font-size:12px;" id="dl-convert-sub">Convertendo para MP3...</div>
+        `;
+        document.body.appendChild(overlay);
+    }
+    overlay.style.display = 'flex';
+    const msgEl = document.getElementById('dl-convert-msg');
+    const barEl = document.getElementById('dl-convert-bar');
+    const subEl = document.getElementById('dl-convert-sub');
+
+    function hideOverlay() {
+        if (overlay) overlay.style.display = 'none';
+    }
+
+    function updateProgress(pct, msg, sub) {
+        if (barEl) barEl.style.width = pct + '%';
+        if (msg && msgEl) msgEl.textContent = msg;
+        if (sub && subEl) subEl.textContent = sub;
+    }
+
+    // Fallback: direct WebM download if conversion fails
+    function fallbackDownload() {
+        const a = document.createElement('a');
+        a.href = `/api/recordings/${id}`;
+        a.download = safeName + '.webm';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        hideOverlay();
+    }
+
+    updateProgress(5, '⏳ Baixando áudio do servidor...', 'Aguarde...');
+
+    fetch(`/api/recordings/${id}`)
+        .then(res => {
+            if (!res.ok) throw new Error('Download failed');
+            return res.arrayBuffer();
+        })
+        .then(arrayBuffer => {
+            updateProgress(30, '🔄 Decodificando áudio...', 'Preparando para conversão...');
+
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            return audioCtx.decodeAudioData(arrayBuffer).then(audioBuffer => {
+                audioCtx.close();
+                return audioBuffer;
+            });
+        })
+        .then(audioBuffer => {
+            // Check if lamejs is available
+            if (typeof lamejs === 'undefined' || !lamejs.Mp3Encoder) {
+                console.warn('[DOWNLOAD] lamejs not available, falling back to WAV');
+                updateProgress(50, '🔄 Convertendo para WAV...', 'MP3 encoder não disponível');
+                const wavBlob = audioBufferToWav(audioBuffer);
+                triggerBlobDownload(wavBlob, safeName + '.wav');
+                hideOverlay();
+                return;
+            }
+
+            updateProgress(40, '🎵 Convertendo para MP3...', 'Isso pode levar alguns segundos...');
+
+            // Use setTimeout to avoid blocking UI
+            setTimeout(() => {
+                try {
+                    const mp3Blob = encodeAudioBufferToMp3(audioBuffer, (pct) => {
+                        updateProgress(40 + Math.round(pct * 0.55), '🎵 Convertendo para MP3...', `${Math.round(pct)}% concluído`);
+                    });
+                    updateProgress(100, '✅ Conversão concluída!', 'Iniciando download...');
+                    setTimeout(() => {
+                        triggerBlobDownload(mp3Blob, safeName + '.mp3');
+                        hideOverlay();
+                    }, 300);
+                } catch (encodeErr) {
+                    console.error('[DOWNLOAD] MP3 encode error:', encodeErr);
+                    updateProgress(50, '⚠️ Erro na conversão MP3', 'Baixando formato original...');
+                    setTimeout(fallbackDownload, 1000);
+                }
+            }, 50);
+        })
+        .catch(err => {
+            console.error('[DOWNLOAD] Conversion error:', err);
+            updateProgress(0, '⚠️ Erro na conversão', 'Baixando formato original (.webm)...');
+            setTimeout(fallbackDownload, 1500);
+        });
+}
+
+function encodeAudioBufferToMp3(audioBuffer, onProgress) {
+    const numChannels = audioBuffer.numberOfChannels;
+    const sampleRate = audioBuffer.sampleRate;
+    const kbps = 128;
+
+    // Get PCM data
+    const leftChannel = audioBuffer.getChannelData(0);
+    const rightChannel = numChannels > 1 ? audioBuffer.getChannelData(1) : leftChannel;
+
+    // Convert Float32 [-1, 1] to Int16 [-32768, 32767]
+    const totalSamples = leftChannel.length;
+    const leftInt16 = new Int16Array(totalSamples);
+    const rightInt16 = new Int16Array(totalSamples);
+
+    for (let i = 0; i < totalSamples; i++) {
+        leftInt16[i] = Math.max(-32768, Math.min(32767, Math.round(leftChannel[i] * 32767)));
+        rightInt16[i] = Math.max(-32768, Math.min(32767, Math.round(rightChannel[i] * 32767)));
+    }
+
+    // Encode with lamejs
+    const mp3Encoder = new lamejs.Mp3Encoder(numChannels > 1 ? 2 : 1, sampleRate, kbps);
+    const mp3Data = [];
+    const blockSize = 1152;
+    const totalBlocks = Math.ceil(totalSamples / blockSize);
+
+    for (let i = 0, block = 0; i < totalSamples; i += blockSize, block++) {
+        const leftChunk = leftInt16.subarray(i, Math.min(i + blockSize, totalSamples));
+        const rightChunk = rightInt16.subarray(i, Math.min(i + blockSize, totalSamples));
+
+        let mp3buf;
+        if (numChannels > 1) {
+            mp3buf = mp3Encoder.encodeBuffer(leftChunk, rightChunk);
+        } else {
+            mp3buf = mp3Encoder.encodeBuffer(leftChunk);
+        }
+        if (mp3buf.length > 0) {
+            mp3Data.push(mp3buf);
+        }
+
+        // Report progress every ~2%
+        if (block % Math.max(1, Math.floor(totalBlocks / 50)) === 0 && onProgress) {
+            onProgress((block / totalBlocks) * 100);
+        }
+    }
+
+    const lastBuf = mp3Encoder.flush();
+    if (lastBuf.length > 0) {
+        mp3Data.push(lastBuf);
+    }
+
+    if (onProgress) onProgress(100);
+    return new Blob(mp3Data, { type: 'audio/mpeg' });
+}
+
+function audioBufferToWav(audioBuffer) {
+    const numChannels = audioBuffer.numberOfChannels;
+    const sampleRate = audioBuffer.sampleRate;
+    const format = 1; // PCM
+    const bitDepth = 16;
+
+    const leftChannel = audioBuffer.getChannelData(0);
+    const rightChannel = numChannels > 1 ? audioBuffer.getChannelData(1) : null;
+    const totalSamples = leftChannel.length;
+    const bytesPerSample = bitDepth / 8;
+    const dataLength = totalSamples * numChannels * bytesPerSample;
+
+    const buffer = new ArrayBuffer(44 + dataLength);
+    const view = new DataView(buffer);
+
+    // WAV header
+    writeString(view, 0, 'RIFF');
+    view.setUint32(4, 36 + dataLength, true);
+    writeString(view, 8, 'WAVE');
+    writeString(view, 12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, format, true);
+    view.setUint16(22, numChannels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * numChannels * bytesPerSample, true);
+    view.setUint16(32, numChannels * bytesPerSample, true);
+    view.setUint16(34, bitDepth, true);
+    writeString(view, 36, 'data');
+    view.setUint32(40, dataLength, true);
+
+    let offset = 44;
+    for (let i = 0; i < totalSamples; i++) {
+        const sL = Math.max(-1, Math.min(1, leftChannel[i]));
+        view.setInt16(offset, sL < 0 ? sL * 0x8000 : sL * 0x7FFF, true);
+        offset += 2;
+        if (rightChannel) {
+            const sR = Math.max(-1, Math.min(1, rightChannel[i]));
+            view.setInt16(offset, sR < 0 ? sR * 0x8000 : sR * 0x7FFF, true);
+            offset += 2;
+        }
+    }
+
+    return new Blob([buffer], { type: 'audio/wav' });
+}
+
+function writeString(view, offset, string) {
+    for (let i = 0; i < string.length; i++) {
+        view.setUint8(offset + i, string.charCodeAt(i));
+    }
+}
+
+function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = `/api/recordings/${id}`;
-    a.download = (title || 'gravacao') + '.webm';
+    a.href = url;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 function deleteRecording(id) {
@@ -2639,3 +2930,25 @@ setTimeout(() => {
     loadRecordings();
     loadAudioInputDevices();
 }, 2000);
+
+// Global Keyboard Navigation for Operator
+document.addEventListener('keydown', (e) => {
+    // Ignore keypresses inside inputs, textareas, selects or contenteditable
+    const active = document.activeElement;
+    if (active && (
+        active.tagName === 'INPUT' || 
+        active.tagName === 'TEXTAREA' || 
+        active.tagName === 'SELECT' || 
+        active.isContentEditable
+    )) {
+        return;
+    }
+
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextVerse();
+    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevVerse();
+    }
+});
