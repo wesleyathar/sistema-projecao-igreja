@@ -54,16 +54,45 @@ const SCRAPER_HEADERS = {
     'Accept-Language': 'pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7'
 };
 
-// Determine paths for persistence
+// Determine paths for persistence (Support Electron AppData, PKG, or Development)
 const isPkg = typeof process.pkg !== 'undefined';
-const dataRoot = isPkg ? path.dirname(process.execPath) : __dirname;
+const isElectron = typeof process.versions.electron !== 'undefined';
+let dataRoot = __dirname;
+
+if (process.env.ELECTRON_USER_DATA) {
+    dataRoot = process.env.ELECTRON_USER_DATA;
+} else if (isPkg) {
+    dataRoot = path.dirname(process.execPath);
+}
+
 const lyricsFilePath = path.join(dataRoot, 'lyrics.json');
 const setlistFilePath = path.join(dataRoot, 'setlist.json');
 const recordingsDir = path.join(dataRoot, 'recordings');
 const recordingsMetaPath = path.join(dataRoot, 'recordings_meta.json');
 
-console.log(`[SYSTEM] Running in ${isPkg ? 'PACKAGED' : 'DEVELOPMENT'} mode`);
+console.log(`[SYSTEM] Running in ${process.env.ELECTRON_USER_DATA ? 'DESKTOP (AppData)' : (isPkg ? 'PACKAGED' : 'DEVELOPMENT')} mode`);
+console.log(`[SYSTEM] Data directory: ${dataRoot}`);
 console.log(`[SYSTEM] Lyrics file path: ${lyricsFilePath}`);
+
+// Ensure data directory exists
+if (!fs.existsSync(dataRoot)) {
+    fs.mkdirSync(dataRoot, { recursive: true });
+}
+
+// Copy initial songs library if running first time in external directory
+if (!fs.existsSync(lyricsFilePath)) {
+    const bundledLyrics = path.join(__dirname, 'lyrics.json');
+    if (fs.existsSync(bundledLyrics) && path.resolve(bundledLyrics) !== path.resolve(lyricsFilePath)) {
+        try {
+            fs.copyFileSync(bundledLyrics, lyricsFilePath);
+            console.log('[SYSTEM] Cloned initial song library to user data directory.');
+        } catch (e) {
+            fs.writeFileSync(lyricsFilePath, '[]', 'utf8');
+        }
+    } else {
+        fs.writeFileSync(lyricsFilePath, '[]', 'utf8');
+    }
+}
 
 // Ensure setlist file exists
 if (!fs.existsSync(setlistFilePath)) {
@@ -558,8 +587,8 @@ const server = http.createServer((req, res) => {
             }
         } else {
             const headers = { 'Content-Type': contentType };
-            // Prevent aggressive caching of HTML to ensure updates land
-            if (contentType === 'text/html') {
+            // Prevent aggressive caching of HTML, JS, CSS to ensure updates land
+            if (contentType === 'text/html' || contentType === 'text/javascript' || contentType === 'text/css') {
                 headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
                 headers['Pragma'] = 'no-cache';
                 headers['Expires'] = '0';

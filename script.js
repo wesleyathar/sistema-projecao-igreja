@@ -2759,23 +2759,19 @@ function downloadRecording(id, title) {
 
             updateProgress(40, '🎵 Convertendo para MP3...', 'Isso pode levar alguns segundos...');
 
-            // Use setTimeout to avoid blocking UI
-            setTimeout(() => {
-                try {
-                    const mp3Blob = encodeAudioBufferToMp3(audioBuffer, (pct) => {
-                        updateProgress(40 + Math.round(pct * 0.55), '🎵 Convertendo para MP3...', `${Math.round(pct)}% concluído`);
-                    });
-                    updateProgress(100, '✅ Conversão concluída!', 'Iniciando download...');
-                    setTimeout(() => {
-                        triggerBlobDownload(mp3Blob, safeName + '.mp3');
-                        hideOverlay();
-                    }, 300);
-                } catch (encodeErr) {
-                    console.error('[DOWNLOAD] MP3 encode error:', encodeErr);
-                    updateProgress(50, '⚠️ Erro na conversão MP3', 'Baixando formato original...');
-                    setTimeout(fallbackDownload, 1000);
-                }
-            }, 50);
+            encodeAudioBufferToMp3(audioBuffer, (pct) => {
+                updateProgress(40 + Math.round(pct * 0.55), '🎵 Convertendo para MP3...', `${Math.round(pct)}% concluído`);
+            }).then(mp3Blob => {
+                updateProgress(100, '✅ Conversão concluída!', 'Iniciando download...');
+                setTimeout(() => {
+                    triggerBlobDownload(mp3Blob, safeName + '.mp3');
+                    hideOverlay();
+                }, 300);
+            }).catch(encodeErr => {
+                console.error('[DOWNLOAD] MP3 encode error:', encodeErr);
+                updateProgress(50, '⚠️ Erro na conversão MP3', 'Baixando formato original...');
+                setTimeout(fallbackDownload, 1000);
+            });
         })
         .catch(err => {
             console.error('[DOWNLOAD] Conversion error:', err);
@@ -2785,57 +2781,78 @@ function downloadRecording(id, title) {
 }
 
 function encodeAudioBufferToMp3(audioBuffer, onProgress) {
-    const numChannels = audioBuffer.numberOfChannels;
-    const sampleRate = audioBuffer.sampleRate;
-    const kbps = 128;
+    return new Promise((resolve, reject) => {
+        try {
+            const numChannels = audioBuffer.numberOfChannels;
+            const sampleRate = audioBuffer.sampleRate;
+            const kbps = 128;
 
-    // Get PCM data
-    const leftChannel = audioBuffer.getChannelData(0);
-    const rightChannel = numChannels > 1 ? audioBuffer.getChannelData(1) : leftChannel;
+            // Get PCM data
+            const leftChannel = audioBuffer.getChannelData(0);
+            const rightChannel = numChannels > 1 ? audioBuffer.getChannelData(1) : leftChannel;
 
-    // Convert Float32 [-1, 1] to Int16 [-32768, 32767]
-    const totalSamples = leftChannel.length;
-    const leftInt16 = new Int16Array(totalSamples);
-    const rightInt16 = new Int16Array(totalSamples);
+            const totalSamples = leftChannel.length;
+            
+            // Encode with lamejs
+            const mp3Encoder = new lamejs.Mp3Encoder(numChannels > 1 ? 2 : 1, sampleRate, kbps);
+            const mp3Data = [];
+            const blockSize = 1152;
+            const totalBlocks = Math.ceil(totalSamples / blockSize);
 
-    for (let i = 0; i < totalSamples; i++) {
-        leftInt16[i] = Math.max(-32768, Math.min(32767, Math.round(leftChannel[i] * 32767)));
-        rightInt16[i] = Math.max(-32768, Math.min(32767, Math.round(rightChannel[i] * 32767)));
-    }
+            let i = 0;
+            let block = 0;
 
-    // Encode with lamejs
-    const mp3Encoder = new lamejs.Mp3Encoder(numChannels > 1 ? 2 : 1, sampleRate, kbps);
-    const mp3Data = [];
-    const blockSize = 1152;
-    const totalBlocks = Math.ceil(totalSamples / blockSize);
+            function processChunk() {
+                // Process a batch of blocks (e.g., 500 blocks at a time to keep UI responsive)
+                const blocksPerChunk = 500;
+                
+                for (let b = 0; b < blocksPerChunk && i < totalSamples; b++, i += blockSize, block++) {
+                    const limit = Math.min(i + blockSize, totalSamples);
+                    const chunkLength = limit - i;
+                    
+                    const leftChunk = new Int16Array(chunkLength);
+                    const rightChunk = new Int16Array(chunkLength);
+                    
+                    // Convert Float32 to Int16 inline
+                    for (let j = 0; j < chunkLength; j++) {
+                        leftChunk[j] = Math.max(-32768, Math.min(32767, Math.round(leftChannel[i + j] * 32767)));
+                        if (numChannels > 1) {
+                            rightChunk[j] = Math.max(-32768, Math.min(32767, Math.round(rightChannel[i + j] * 32767)));
+                        }
+                    }
 
-    for (let i = 0, block = 0; i < totalSamples; i += blockSize, block++) {
-        const leftChunk = leftInt16.subarray(i, Math.min(i + blockSize, totalSamples));
-        const rightChunk = rightInt16.subarray(i, Math.min(i + blockSize, totalSamples));
+                    let mp3buf = numChannels > 1 
+                        ? mp3Encoder.encodeBuffer(leftChunk, rightChunk)
+                        : mp3Encoder.encodeBuffer(leftChunk);
+                    
+                    if (mp3buf.length > 0) {
+                        mp3Data.push(mp3buf);
+                    }
+                }
 
-        let mp3buf;
-        if (numChannels > 1) {
-            mp3buf = mp3Encoder.encodeBuffer(leftChunk, rightChunk);
-        } else {
-            mp3buf = mp3Encoder.encodeBuffer(leftChunk);
+                if (onProgress) {
+                    onProgress((block / totalBlocks) * 100);
+                }
+
+                if (i < totalSamples) {
+                    // Yield to main thread
+                    setTimeout(processChunk, 5);
+                } else {
+                    const lastBuf = mp3Encoder.flush();
+                    if (lastBuf.length > 0) {
+                        mp3Data.push(lastBuf);
+                    }
+                    if (onProgress) onProgress(100);
+                    resolve(new Blob(mp3Data, { type: 'audio/mpeg' }));
+                }
+            }
+
+            // Start processing
+            processChunk();
+        } catch (e) {
+            reject(e);
         }
-        if (mp3buf.length > 0) {
-            mp3Data.push(mp3buf);
-        }
-
-        // Report progress every ~2%
-        if (block % Math.max(1, Math.floor(totalBlocks / 50)) === 0 && onProgress) {
-            onProgress((block / totalBlocks) * 100);
-        }
-    }
-
-    const lastBuf = mp3Encoder.flush();
-    if (lastBuf.length > 0) {
-        mp3Data.push(lastBuf);
-    }
-
-    if (onProgress) onProgress(100);
-    return new Blob(mp3Data, { type: 'audio/mpeg' });
+    });
 }
 
 function audioBufferToWav(audioBuffer) {

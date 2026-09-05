@@ -6,3 +6,5 @@ Release/
 .env
 *.zip
 recordings/
+
+dist-instalador/

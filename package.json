@@ -2,9 +2,39 @@
   "name": "igreja-caminhando-para-canaa",
   "version": "1.0.0",
   "description": "Professional church lyrics projection system",
-  "main": "server.js",
+  "main": "main.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "electron .",
+    "start:server": "node server.js",
+    "electron:dev": "electron .",
+    "electron:build": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "org.igrejacanaa.projecao",
+    "productName": "Sistema Canaa",
+    "directories": {
+      "output": "dist-instalador"
+    },
+    "files": [
+      "**/*",
+      "!dist/*",
+      "!Release/*",
+      "!Backup_V1/*",
+      "!dist-electron/*",
+      "!dist-instalador/*",
+      "!deploy_sistema.zip"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Sistema Canaã Projeção"
+    }
   },
   "dependencies": {
     "@eugabrielsilva/vagalume": "^1.0.0",
@@ -15,23 +45,9 @@
     "ws": "^8.13.0"
   },
   "bin": "server.js",
-  "pkg": {
-    "targets": [
-      "node16-win-x64"
-    ],
-    "assets": [
-      "style.css",
-      "script.js",
-      "index.html",
-      "manifest.json",
-      "icon-192.png",
-      "icon-512.png",
-      "node_modules/axios/package.json",
-      "node_modules/axios/dist/**/*"
-    ],
-    "outputPath": "dist"
-  },
   "devDependencies": {
+    "electron": "^43.4.1",
+    "electron-builder": "^26.15.3",
     "pkg": "^5.7.0"
   },
   "engines": {

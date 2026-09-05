@@ -489,13 +489,25 @@ html {
     background: var(--bg-card);
     border: 1px solid rgba(255, 255, 255, 0.05);
     border-radius: 10px;
-    padding: 14px;
+    padding: 14px 16px;
     cursor: pointer;
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 1.6;
     color: var(--text-secondary);
-    transition: all 0.2s;
+    transition: all 0.15s ease;
     position: relative;
+    user-select: none;
+}
+
+.verse-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(0, 168, 255, 0.3);
+    color: #ffffff;
+    transform: translateX(2px);
+}
+
+.verse-item:active {
+    transform: scale(0.99);
 }
 
 .verse-item::before {
@@ -504,19 +516,22 @@ html {
     left: 0;
     top: 0;
     bottom: 0;
-    width: 3px;
+    width: 4px;
     background: transparent;
     border-radius: 10px 0 0 10px;
+    transition: background 0.2s ease;
 }
 
 .verse-item.active {
-    background: rgba(0, 168, 255, 0.1);
-    border-color: var(--accent-blue);
-    color: var(--text-primary);
+    background: rgba(0, 168, 255, 0.14) !important;
+    border-color: #00a8ff !important;
+    box-shadow: 0 0 12px rgba(0, 168, 255, 0.2);
+    color: #ffffff !important;
+    font-weight: 500;
 }
 
 .verse-item.active::before {
-    background: var(--accent-blue);
+    background: #00a8ff;
 }
 
 .verse-tag {
@@ -1808,16 +1823,40 @@ textarea {
     padding: 20px 24px;
     display: flex;
     gap: 20px;
+    min-height: 0; /* Ensures flex container respects parent height without overflowing window */
+    height: calc(100% - 70px);
 }
 
 @media (max-width: 900px) {
-    .content-columns { flex-direction: column; overflow-y: auto; }
-    .col-left { width: 100% !important; flex-shrink: 0; }
-    .flex-card { flex: none !important; height: 400px; }
+    .content-columns { flex-direction: column; overflow-y: auto; height: auto; }
+    .col-left { width: 100% !important; flex-shrink: 0; max-height: none !important; }
+    .col-right { max-height: none !important; min-height: 500px; }
+    .flex-card { flex: none !important; height: 450px; }
 }
 
-.col-left { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; max-height: 100%; }
-.col-right { flex: 1; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; max-height: 100%; }
+.col-left { 
+    width: 320px; 
+    flex-shrink: 0; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 14px; 
+    overflow-y: auto; 
+    max-height: 100%;
+    min-height: 0;
+    padding-right: 4px;
+}
+
+.col-right { 
+    flex: 1; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 14px; 
+    overflow: hidden; 
+    height: 100%; 
+    max-height: 100%;
+    min-height: 0;
+    min-width: 0;
+}
 
 /* Cards */
 .card {
@@ -1827,8 +1866,25 @@ textarea {
     padding: 16px;
 }
 
-.flex-card { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
-.flex-scroll { flex: 1; overflow-y: auto; padding-bottom: 16px; margin-right: -8px; padding-right: 8px; }
+.flex-card { 
+    flex: 1; 
+    display: flex; 
+    flex-direction: column; 
+    overflow: hidden; 
+    padding-bottom: 12px;
+    min-height: 0; 
+    height: 100%;
+}
+
+.flex-scroll { 
+    flex: 1; 
+    overflow-y: auto !important; 
+    overflow-x: hidden;
+    padding-bottom: 12px; 
+    padding-right: 6px; 
+    min-height: 0;
+    -webkit-overflow-scrolling: touch;
+}
 
 .card-title {
     font-size: 11px;
@@ -1883,13 +1939,37 @@ textarea {
 /* Custom media columns layout inside the tab */
 .media-columns {
     display: block; /* override flex to allow grid inside */
+    overflow-y: auto !important;
+    height: calc(100% - 70px) !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
 }
 
-/* Custom scrollbars */
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+/* Custom scrollbars across all browsers and modules */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 168, 255, 0.45) rgba(255, 255, 255, 0.03);
+}
+
+::-webkit-scrollbar { 
+    width: 8px; 
+    height: 8px; 
+}
+::-webkit-scrollbar-track { 
+    background: rgba(255, 255, 255, 0.02); 
+    border-radius: 10px;
+}
+::-webkit-scrollbar-thumb { 
+    background: rgba(0, 168, 255, 0.4); 
+    border-radius: 10px; 
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+::-webkit-scrollbar-thumb:hover { 
+    background: rgba(0, 168, 255, 0.75); 
+}
+::-webkit-scrollbar-thumb:active { 
+    background: #00a8ff; 
+}
 
 /* Modal tabs */
 .modal-tab-content { display: none; }
