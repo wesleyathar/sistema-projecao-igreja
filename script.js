@@ -2785,7 +2785,10 @@ function encodeAudioBufferToMp3(audioBuffer, onProgress) {
         try {
             const numChannels = audioBuffer.numberOfChannels;
             const sampleRate = audioBuffer.sampleRate;
-            const kbps = 128;
+            // Força MONO + 64kbps para máxima compatibilidade com WhatsApp
+            // (gravações de microfone são mono e 64kbps é ótimo para voz)
+            const kbps = 64;
+            const encodeMono = true; // WhatsApp aceita melhor mono
 
             // Get PCM data
             const leftChannel = audioBuffer.getChannelData(0);
@@ -2793,8 +2796,8 @@ function encodeAudioBufferToMp3(audioBuffer, onProgress) {
 
             const totalSamples = leftChannel.length;
             
-            // Encode with lamejs
-            const mp3Encoder = new lamejs.Mp3Encoder(numChannels > 1 ? 2 : 1, sampleRate, kbps);
+            // Encode with lamejs — sempre mono para compatibilidade
+            const mp3Encoder = new lamejs.Mp3Encoder(1, sampleRate, kbps);
             const mp3Data = [];
             const blockSize = 1152;
             const totalBlocks = Math.ceil(totalSamples / blockSize);
@@ -2811,19 +2814,16 @@ function encodeAudioBufferToMp3(audioBuffer, onProgress) {
                     const chunkLength = limit - i;
                     
                     const leftChunk = new Int16Array(chunkLength);
-                    const rightChunk = new Int16Array(chunkLength);
                     
-                    // Convert Float32 to Int16 inline
+                    // Downmix para mono (L+R / 2) — melhor compatibilidade WhatsApp
                     for (let j = 0; j < chunkLength; j++) {
-                        leftChunk[j] = Math.max(-32768, Math.min(32767, Math.round(leftChannel[i + j] * 32767)));
-                        if (numChannels > 1) {
-                            rightChunk[j] = Math.max(-32768, Math.min(32767, Math.round(rightChannel[i + j] * 32767)));
-                        }
+                        const mixed = numChannels > 1
+                            ? (leftChannel[i + j] + rightChannel[i + j]) / 2
+                            : leftChannel[i + j];
+                        leftChunk[j] = Math.max(-32768, Math.min(32767, Math.round(mixed * 32767)));
                     }
 
-                    let mp3buf = numChannels > 1 
-                        ? mp3Encoder.encodeBuffer(leftChunk, rightChunk)
-                        : mp3Encoder.encodeBuffer(leftChunk);
+                    let mp3buf = mp3Encoder.encodeBuffer(leftChunk);
                     
                     if (mp3buf.length > 0) {
                         mp3Data.push(mp3buf);
