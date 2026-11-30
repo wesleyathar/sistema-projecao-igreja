@@ -42,8 +42,11 @@
 
     <!-- Display View (TV) -->
     <div id="display-view">
-        <div class="bubbles" id="bubbles-container">
-            <!-- Bubbles injected by JS -->
+        <!-- DISPLAY BG — Fundo estelar com particulas e estrelas cadentes -->
+        <div id="bubbles-container" style="position:absolute; top:0; left:0; width:100%; height:100%; z-index:1; overflow:hidden; background:radial-gradient(circle at 50% 45%, #0B1612 0%, #08100E 45%, #06080D 100%);">
+            <div style="position:absolute;inset:0;pointer-events:none;opacity:0.3;background:radial-gradient(ellipse 70% 55% at 50% 45%, rgba(16,185,129,0.16) 0%, rgba(16,185,129,0.04) 55%, transparent 100%);"></div>
+            <div style="position:absolute;inset:0;pointer-events:none;opacity:0.2;background:radial-gradient(ellipse 50% 40% at 60% 35%, rgba(242,191,65,0.12) 0%, rgba(242,191,65,0.02) 60%, transparent 100%);"></div>
+            <canvas id="projection-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;"></canvas>
         </div>
         <div id="video-container"
             style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; z-index:100; background:black;">

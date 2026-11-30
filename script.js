@@ -409,43 +409,167 @@ function renderDisplay(isRestScreen) {
 }
 
 function createBubbles() {
-    const container = document.getElementById('bubbles-container');
-    const bubbleCount = 25; // More bubbles for bokeh effect
+    // Starfield Canvas Engine — substitui as bolhas coloridas
+    const canvas = document.getElementById('projection-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let width = 0, height = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    // Vibrant neon colors
-    const colors = [
-        'rgba(255, 0, 110, ',   // Pink
-        'rgba(58, 134, 255, ',  // Blue
-        'rgba(131, 56, 236, ',  // Purple
-        'rgba(251, 86, 7, ',    // Orange/Red
-        'rgba(255, 190, 11, '   // Yellow
+    const palette = [
+        { r: 242, g: 191, b: 65,  weight: 0.38 }, // Ouro Celestial
+        { r: 78,  g: 222, b: 163, weight: 0.36 }, // Aurora Esmeralda
+        { r: 235, g: 242, b: 240, weight: 0.26 }  // Luz Estelar Pura
     ];
 
-    for (let i = 0; i < bubbleCount; i++) {
-        const bubble = document.createElement('div');
-        bubble.classList.add('bubble');
-
-        // Random properties
-        const size = Math.random() * 120 + 40; // 40px to 160px
-        const left = Math.random() * 100;
-        const delay = Math.random() * 20;
-        const duration = Math.random() * 20 + 20; // 20s-40s slow
-
-        // Random Color with variable opacity
-        const colorBase = colors[Math.floor(Math.random() * colors.length)];
-        const opacity = (Math.random() * 0.4) + 0.3; // 0.3 to 0.7
-
-        // Set background color via JS
-        bubble.style.background = `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), ${colorBase}${opacity}))`;
-
-        bubble.style.width = `${size}px`;
-        bubble.style.height = `${size}px`;
-        bubble.style.left = `${left}%`;
-        bubble.style.animationDelay = `${-delay}s`;
-        bubble.style.animationDuration = `${duration}s`;
-
-        container.appendChild(bubble);
+    function pickColor() {
+        const rand = Math.random();
+        let acc = 0;
+        for (let i = 0; i < palette.length; i++) {
+            acc += palette[i].weight;
+            if (rand <= acc) return palette[i];
+        }
+        return palette[0];
     }
+
+    function resize() {
+        width  = window.innerWidth;
+        height = window.innerHeight;
+        dpr    = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width  = Math.floor(width  * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    const PARTICLE_COUNT = 85;
+    const particles = [];
+
+    function createParticle(initial) {
+        const color  = pickColor();
+        const radius = 0.75 + Math.random() * 2.3;
+        return {
+            x: Math.random() * (width  || window.innerWidth),
+            y: initial ? Math.random() * (height || window.innerHeight) : (height || window.innerHeight) + 20 + Math.random() * 60,
+            radius,
+            speedY:      0.12 + Math.random() * 0.30,
+            driftAmp:    0.18 + Math.random() * 0.38,
+            driftFreq:   0.0004 + Math.random() * 0.0008,
+            driftPhase:  Math.random() * Math.PI * 2,
+            twinkleFreq: 0.001  + Math.random() * 0.0024,
+            twinklePhase:Math.random() * Math.PI * 2,
+            baseAlpha:   0.25  + Math.random() * 0.55,
+            glowScale:   3.5   + Math.random() * 4.5,
+            color
+        };
+    }
+
+    // Estrelas cadentes / cometas
+    const shootingStars = [];
+    let lastSpawnTime  = performance.now();
+    let nextSpawnDelay = 3500 + Math.random() * 4000;
+
+    function spawnShootingStar(time) {
+        const isComet = Math.random() < 0.28;
+        const angle   = (Math.PI / 180) * (30 + Math.random() * 15);
+        const speed   = isComet ? (4.5 + Math.random() * 2.5) : (8.0 + Math.random() * 5.0);
+        let startX, startY;
+        if (Math.random() < 0.7) {
+            startX = Math.random() * (width * 0.75); startY = -40;
+        } else {
+            startX = -40; startY = Math.random() * (height * 0.4);
+        }
+        const length     = isComet ? (220 + Math.random() * 160) : (90 + Math.random() * 110);
+        const headRadius = isComet ? (2.8 + Math.random() * 1.6)  : (1.4 + Math.random() * 1.0);
+        const cometColor = Math.random() < 0.65 ? { r: 245, g: 215, b: 120 } : { r: 110, g: 251, b: 190 };
+        shootingStars.push({
+            x: startX, y: startY,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            length, headRadius, isComet, color: cometColor,
+            alpha: 0, maxAlpha: isComet ? 0.95 : 0.82,
+            fadeIn: true, life: 0,
+            maxLife: isComet ? (180 + Math.random() * 100) : (90 + Math.random() * 60)
+        });
+        lastSpawnTime  = time;
+        nextSpawnDelay = 4000 + Math.random() * 4000;
+    }
+
+    resize();
+    for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(createParticle(true));
+    window.addEventListener('resize', resize);
+
+    function animate(time) {
+        ctx.clearRect(0, 0, width, height);
+
+        // 1. Partículas flutuantes
+        for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.y -= p.speedY;
+            p.x += Math.sin(time * p.driftFreq + p.driftPhase) * p.driftAmp;
+            if (p.y < -30) { particles[i] = createParticle(false); continue; }
+            if (p.x < -20)       p.x = width + 20;
+            if (p.x > width + 20) p.x = -20;
+            const twinkle = 0.45 + 0.55 * Math.sin(time * p.twinkleFreq + p.twinklePhase);
+            const alpha   = Math.max(0.04, Math.min(0.95, p.baseAlpha * twinkle));
+            const gr      = p.radius * p.glowScale;
+            const grad    = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, gr);
+            grad.addColorStop(0,    `rgba(${p.color.r},${p.color.g},${p.color.b},${alpha})`);
+            grad.addColorStop(0.35, `rgba(${p.color.r},${p.color.g},${p.color.b},${alpha * 0.35})`);
+            grad.addColorStop(1,    `rgba(${p.color.r},${p.color.g},${p.color.b},0)`);
+            ctx.beginPath(); ctx.arc(p.x, p.y, gr, 0, Math.PI * 2);
+            ctx.fillStyle = grad; ctx.fill();
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.radius * 0.65, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255,255,255,${alpha * 0.85})`; ctx.fill();
+        }
+
+        // 2. Spawn de estrelas cadentes
+        if (time - lastSpawnTime > nextSpawnDelay) spawnShootingStar(time);
+
+        // 3. Renderizar estrelas cadentes / cometas
+        for (let j = shootingStars.length - 1; j >= 0; j--) {
+            const s = shootingStars[j];
+            s.x += s.vx; s.y += s.vy; s.life++;
+            if (s.fadeIn) {
+                s.alpha += 0.055;
+                if (s.alpha >= s.maxAlpha) { s.alpha = s.maxAlpha; s.fadeIn = false; }
+            } else if (s.life > s.maxLife * 0.6) {
+                s.alpha *= 0.96;
+            }
+            const speedMag = Math.hypot(s.vx, s.vy);
+            const nx = s.vx / speedMag, ny = s.vy / speedMag;
+            const tailX = s.x - nx * s.length, tailY = s.y - ny * s.length;
+            ctx.save();
+            const tg = ctx.createLinearGradient(s.x, s.y, tailX, tailY);
+            tg.addColorStop(0,    `rgba(255,255,255,${s.alpha * 0.95})`);
+            tg.addColorStop(0.12, `rgba(${s.color.r},${s.color.g},${s.color.b},${s.alpha * 0.85})`);
+            tg.addColorStop(0.5,  `rgba(242,191,65,${s.alpha * 0.35})`);
+            tg.addColorStop(1,    `rgba(${s.color.r},${s.color.g},${s.color.b},0)`);
+            ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(tailX, tailY);
+            ctx.strokeStyle = tg; ctx.lineWidth = s.isComet ? 3.4 : 1.8;
+            ctx.lineCap = 'round'; ctx.stroke();
+            if (s.isComet) {
+                const sg = ctx.createLinearGradient(s.x, s.y, tailX, tailY);
+                sg.addColorStop(0,   `rgba(${s.color.r},${s.color.g},${s.color.b},${s.alpha * 0.4})`);
+                sg.addColorStop(0.6, `rgba(242,191,65,${s.alpha * 0.12})`);
+                sg.addColorStop(1,   `rgba(${s.color.r},${s.color.g},${s.color.b},0)`);
+                ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(tailX, tailY);
+                ctx.strokeStyle = sg; ctx.lineWidth = 9; ctx.stroke();
+            }
+            const hg = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.headRadius * (s.isComet ? 5.5 : 4.0));
+            hg.addColorStop(0,   `rgba(255,255,255,${s.alpha})`);
+            hg.addColorStop(0.3, `rgba(${s.color.r},${s.color.g},${s.color.b},${s.alpha * 0.8})`);
+            hg.addColorStop(1,   `rgba(${s.color.r},${s.color.g},${s.color.b},0)`);
+            ctx.beginPath(); ctx.arc(s.x, s.y, s.headRadius * (s.isComet ? 5.5 : 4.0), 0, Math.PI * 2);
+            ctx.fillStyle = hg; ctx.fill();
+            ctx.beginPath(); ctx.arc(s.x, s.y, s.headRadius, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255,255,255,${s.alpha})`; ctx.fill();
+            ctx.restore();
+            if (s.alpha <= 0.01 || s.life >= s.maxLife || (s.x > width + 150 && s.y > height + 150)) {
+                shootingStars.splice(j, 1);
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
 }
 
 function goFullScreen() {
@@ -2689,96 +2813,75 @@ function playRecordingPreview(id) {
 function downloadRecording(id, title) {
     const safeName = (title || 'gravacao').replace(/[<>:"/\\|?*]/g, '_');
 
-    // Show conversion progress overlay
+    // Show progress overlay
     let overlay = document.getElementById('download-convert-overlay');
     if (!overlay) {
         overlay = document.createElement('div');
         overlay.id = 'download-convert-overlay';
         overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.75);z-index:99999;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;';
         overlay.innerHTML = `
-            <div style="color:#fff;font-size:18px;font-weight:600;" id="dl-convert-msg">⏳ Baixando áudio...</div>
+            <div style="color:#fff;font-size:18px;font-weight:600;" id="dl-convert-msg">🎵 Convertendo para MP3...</div>
             <div style="width:300px;height:8px;background:rgba(255,255,255,0.15);border-radius:4px;overflow:hidden;">
                 <div id="dl-convert-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#00a8ff,#6c5ce7);border-radius:4px;transition:width 0.3s;"></div>
             </div>
-            <div style="color:#8b96a5;font-size:12px;" id="dl-convert-sub">Convertendo para MP3...</div>
+            <div style="color:#8b96a5;font-size:12px;" id="dl-convert-sub">Aguarde, o servidor está processando...</div>
         `;
         document.body.appendChild(overlay);
     }
     overlay.style.display = 'flex';
-    const msgEl = document.getElementById('dl-convert-msg');
     const barEl = document.getElementById('dl-convert-bar');
+    const msgEl = document.getElementById('dl-convert-msg');
     const subEl = document.getElementById('dl-convert-sub');
 
-    function hideOverlay() {
-        if (overlay) overlay.style.display = 'none';
-    }
+    // Animate progress bar while waiting
+    let pct = 5;
+    const ticker = setInterval(() => {
+        if (pct < 85) { pct += 2; if (barEl) barEl.style.width = pct + '%'; }
+    }, 400);
 
-    function updateProgress(pct, msg, sub) {
-        if (barEl) barEl.style.width = pct + '%';
-        if (msg && msgEl) msgEl.textContent = msg;
-        if (sub && subEl) subEl.textContent = sub;
-    }
-
-    // Fallback: direct WebM download if conversion fails
-    function fallbackDownload() {
-        const a = document.createElement('a');
-        a.href = `/api/recordings/${id}`;
-        a.download = safeName + '.webm';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        hideOverlay();
-    }
-
-    updateProgress(5, '⏳ Baixando áudio do servidor...', 'Aguarde...');
-
-    fetch(`/api/recordings/${id}`)
+    // Use server-side FFmpeg conversion endpoint
+    fetch(`/api/recordings/${id}/mp3`)
         .then(res => {
-            if (!res.ok) throw new Error('Download failed');
-            return res.arrayBuffer();
+            if (!res.ok) throw new Error('Erro na conversão: ' + res.status);
+            return res.blob();
         })
-        .then(arrayBuffer => {
-            updateProgress(30, '🔄 Decodificando áudio...', 'Preparando para conversão...');
-
-            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            return audioCtx.decodeAudioData(arrayBuffer).then(audioBuffer => {
-                audioCtx.close();
-                return audioBuffer;
-            });
-        })
-        .then(audioBuffer => {
-            // Check if lamejs is available
-            if (typeof lamejs === 'undefined' || !lamejs.Mp3Encoder) {
-                console.warn('[DOWNLOAD] lamejs not available, falling back to WAV');
-                updateProgress(50, '🔄 Convertendo para WAV...', 'MP3 encoder não disponível');
-                const wavBlob = audioBufferToWav(audioBuffer);
-                triggerBlobDownload(wavBlob, safeName + '.wav');
-                hideOverlay();
-                return;
-            }
-
-            updateProgress(40, '🎵 Convertendo para MP3...', 'Isso pode levar alguns segundos...');
-
-            encodeAudioBufferToMp3(audioBuffer, (pct) => {
-                updateProgress(40 + Math.round(pct * 0.55), '🎵 Convertendo para MP3...', `${Math.round(pct)}% concluído`);
-            }).then(mp3Blob => {
-                updateProgress(100, '✅ Conversão concluída!', 'Iniciando download...');
-                setTimeout(() => {
-                    triggerBlobDownload(mp3Blob, safeName + '.mp3');
-                    hideOverlay();
-                }, 300);
-            }).catch(encodeErr => {
-                console.error('[DOWNLOAD] MP3 encode error:', encodeErr);
-                updateProgress(50, '⚠️ Erro na conversão MP3', 'Baixando formato original...');
-                setTimeout(fallbackDownload, 1000);
-            });
+        .then(blob => {
+            clearInterval(ticker);
+            if (barEl) barEl.style.width = '100%';
+            if (msgEl) msgEl.textContent = '✅ Conversão concluída!';
+            if (subEl) subEl.textContent = 'Iniciando download...';
+            setTimeout(() => {
+                // Trigger download
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = safeName + '.mp3';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+                overlay.style.display = 'none';
+            }, 300);
         })
         .catch(err => {
-            console.error('[DOWNLOAD] Conversion error:', err);
-            updateProgress(0, '⚠️ Erro na conversão', 'Baixando formato original (.webm)...');
-            setTimeout(fallbackDownload, 1500);
+            clearInterval(ticker);
+            console.error('[DOWNLOAD] Erro:', err);
+            if (msgEl) msgEl.textContent = '⚠️ Erro na conversão';
+            if (subEl) subEl.textContent = 'Baixando arquivo original...';
+            if (barEl) barEl.style.width = '0%';
+            // Fallback: download original file
+            setTimeout(() => {
+                const a = document.createElement('a');
+                a.href = `/api/recordings/${id}`;
+                a.download = safeName + '.webm';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                overlay.style.display = 'none';
+            }, 1500);
         });
 }
+
 
 function encodeAudioBufferToMp3(audioBuffer, onProgress) {
     return new Promise((resolve, reject) => {
