@@ -3255,3 +3255,19 @@ textarea {
 .tithes-ping-dot {
     animation: tithesPing 1s cubic-bezier(0,0,0.2,1) infinite;
 }
+
+/* ============================================================
+   CLOCK SCREEN v2 — Tela do Relógio Cinemática
+   ============================================================ */
+@keyframes clkPing {
+  0%, 100% { opacity:1; transform:scale(1); }
+  50%       { opacity:0.5; transform:scale(1.4); }
+}
+@keyframes clkShoot {
+  0%   { transform:translateX(0) translateY(0); opacity:1; }
+  100% { transform:translateX(600px) translateY(300px); opacity:0; }
+}
+@keyframes clkCrossPulse {
+  0%,100% { opacity:0.08; }
+  50%     { opacity:0.16; }
+}
