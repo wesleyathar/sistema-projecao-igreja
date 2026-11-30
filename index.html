@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
@@ -174,47 +174,73 @@
             </main>
         </div>
 
-        <!-- TITHES OVERLAY (Custom Design) -->
-        <div id="media-tithes-container" class="tithes-bg blur-bg-overlay" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; z-index:100; flex-direction:column; justify-content:center; align-items:center; overflow:hidden;">
-            <!-- Background Overlay from User Code -->
-            <div class="tithes-bg-overlay"></div>
-            
-            <main class="tithes-main animate-fade-in">
-                <!-- Scripture Quote Section -->
-                <section class="tithes-quote-section">
-                    <h1 class="tithes-h1">
-                        “Honra ao Senhor com os teus bens e com as primícias de toda a tua renda.”
-                    </h1>
-                    <p class="tithes-reference">Provérbios 3:9</p>
-                </section>
+        <!-- TITHES OVERLAY — Nova Tela de Dízimos Cinemática v2 -->
+        <div id="media-tithes-container" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; z-index:100; overflow:hidden; background-color:#080a10; color:white; flex-direction:column; justify-content:space-between; align-items:stretch;">
 
-                <!-- Donation Info Section -->
-                <section class="tithes-card">
-                    <div class="tithes-card-inner">
-                        <!-- Pix Key Label -->
-                        <div class="tithes-pix-col">
-                            <span class="tithes-badge">
-                                Chave Pix E-mail
-                            </span>
-                            <h2 class="tithes-pix-key">
-                                igrejacanaa2021@gmail.com
-                            </h2>
-                        </div>
-                        
-                        <!-- Church Branding -->
-                        <div class="tithes-brand-col">
-                            <div class="tithes-icon">
-                                <img src="logo_igreja_transparent.png" style="width: 8rem; height: 8rem; object-fit: contain;">
-                            </div>
-                            <p class="tithes-church-name" style="font-size: 1.5rem; margin-top: 10px;">Igreja Evangélica Caminhando para Canaã</p>
+            <!-- Fundo radial cinematográfico -->
+            <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,rgba(26,33,54,0.7) 0%,rgba(13,16,26,0.95) 60%,rgba(7,8,13,1) 100%);pointer-events:none;z-index:0;"></div>
+            <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 48%,rgba(212,175,55,0.08) 0%,rgba(99,102,241,0.04) 40%,transparent 70%);pointer-events:none;z-index:0;"></div>
+            <div style="position:absolute;inset:0;opacity:0.08;background-image:radial-gradient(#d4af37 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0;"></div>
+            <canvas id="tithes-particles-canvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.6;pointer-events:none;z-index:0;"></canvas>
+
+            <!-- Cruz minimalista pulsante -->
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:1;">
+                <div class="tithes-cross-breathe" style="width:520px;height:720px;position:relative;display:flex;align-items:center;justify-content:center;opacity:0.4;">
+                    <div style="position:absolute;width:11rem;height:11rem;border-radius:50%;background:radial-gradient(to right,rgba(251,191,36,0.2),rgba(254,240,138,0.2));filter:blur(24px);"></div>
+                    <div style="width:3px;height:680px;background:linear-gradient(to bottom,transparent,#fde68a,transparent);box-shadow:0 0 15px #f59e0b;position:absolute;"></div>
+                    <div style="height:3px;width:380px;background:linear-gradient(to right,transparent,#fde68a,transparent);position:absolute;top:210px;box-shadow:0 0 15px #f59e0b;"></div>
+                    <div style="position:absolute;top:125px;width:170px;height:170px;border-radius:50%;border:1px solid rgba(252,211,77,0.3);"></div>
+                </div>
+            </div>
+
+            <!-- Barra superior -->
+            <header style="position:relative;z-index:20;width:100%;padding:1rem 2rem;display:flex;justify-content:space-between;align-items:center;font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;color:#a3a3a3;border-bottom:1px solid rgba(255,255,255,0.05);background:linear-gradient(to bottom,rgba(0,0,0,0.4),transparent);">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span style="display:flex;position:relative;width:0.625rem;height:0.625rem;">
+                        <span class="tithes-ping-dot" style="position:absolute;display:inline-flex;border-radius:50%;width:100%;height:100%;background:#f59e0b;opacity:0.75;"></span>
+                        <span style="position:relative;display:inline-flex;border-radius:50%;width:0.625rem;height:0.625rem;background:#f59e0b;"></span>
+                    </span>
+                    <span style="font-family:'Cinzel',serif;color:#d4d4d4;letter-spacing:0.2em;font-size:0.68rem;font-weight:600;">CULTO AO VIVO &bull; DÍZIMOS E OFERTAS</span>
+                </div>
+                <div style="font-family:monospace;color:rgba(254,240,138,0.8);font-size:0.875rem;letter-spacing:0.1em;padding:0.125rem 0.5rem;border-radius:0.25rem;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);" id="tithes-live-clock">00:00:00</div>
+            </header>
+
+            <!-- Área principal -->
+            <main style="position:relative;z-index:10;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem 1rem 0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">
+                <!-- Versículo -->
+                <div style="text-align:center;max-width:900px;margin:0 auto 1.75rem;padding:0 1rem;">
+                    <h1 style="font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(1.6rem,3.2vw,2.8rem);line-height:1.35;color:#fbfbfd;font-style:italic;font-weight:600;text-shadow:0 4px 20px rgba(0,0,0,0.8),0 0 35px rgba(255,248,220,0.25);letter-spacing:-0.01em;">
+                        &#x201C;Honra ao Senhor com os teus bens e com as prim&#237;cias de toda a tua renda.&#x201D;
+                    </h1>
+                    <p style="font-family:'Cinzel',serif;font-size:clamp(0.65rem,1vw,0.9rem);letter-spacing:0.35em;color:rgba(254,240,138,0.7);font-weight:600;margin-top:0.875rem;text-transform:uppercase;">PROV&#201;RBIOS 3:9</p>
+                </div>
+                <!-- Card PIX -->
+                <div style="background:rgba(18,22,33,0.78);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border:1px solid rgba(212,175,55,0.28);box-shadow:0 25px 60px -15px rgba(0,0,0,0.85),0 0 40px -10px rgba(212,175,55,0.1),inset 0 1px 1px 0 rgba(255,255,255,0.12);width:100%;max-width:860px;border-radius:2rem;padding:clamp(1.5rem,3vw,2.75rem) clamp(1.5rem,4vw,3rem);margin:0 auto;text-align:center;position:relative;overflow:hidden;">
+                    <div style="position:absolute;top:0;left:25%;right:25%;height:1px;background:linear-gradient(to right,transparent,rgba(251,191,36,0.6),transparent);"></div>
+                    <div style="display:inline-flex;align-items:center;justify-content:center;margin-bottom:1.5rem;">
+                        <div style="background:linear-gradient(to right,#f59e0b,#d97706,#ea580c);color:white;font-weight:900;font-size:clamp(0.65rem,1vw,0.875rem);letter-spacing:0.2em;padding:0.5rem 2rem;border-radius:9999px;box-shadow:0 4px 20px rgba(234,88,12,0.4);border:1px solid rgba(252,211,77,0.4);text-transform:uppercase;font-family:'Plus Jakarta Sans',sans-serif;">
+                            CHAVE PIX E-MAIL
                         </div>
                     </div>
-                </section>
-
-                <footer class="tithes-footer">
-                    Deus abençoe sua generosidade
-                </footer>
+                    <p style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:clamp(1.5rem,4vw,3.4rem);color:white;letter-spacing:-0.01em;text-shadow:0 0 25px rgba(255,255,255,0.3);line-height:1.1;word-break:break-all;">
+                        igrejacanaa2021@gmail.com
+                    </p>
+                    <div style="width:100%;max-width:32rem;margin:1.5rem auto;height:1px;background:linear-gradient(to right,transparent,rgba(212,175,55,0.25),transparent);"></div>
+                    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.75rem;">
+                        <img
+                            src="https://lh3.googleusercontent.com/aida/ALJJyrAwckmUHD3JqPbdODTYNrrJTib458QHXt9vLWF7Vm68OBUQ-9xFKbW6_DVXB2tBHmh7Cc93Nx9BP0RnJHul2QoRgefJbIE1QCVGlZ_E-xb-k9lWFAnMxNRuKNak2-UyTmW9-8Li3qlB786VhyeGRkjpb1h0c82UrqknrA9qy3TBj7QoazJs77VQrzmyWIky1zBi6-72FwfujnHEaR7yYD_qCFUgNow10be1hLGiciY"
+                            alt="Logotipo Oficial"
+                            style="height:clamp(4rem,7vw,6rem);width:auto;object-fit:contain;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.5)) brightness(1.05);pointer-events:none;"
+                        >
+                        <h2 style="color:#e5e5e5;font-size:clamp(0.75rem,1.2vw,1rem);font-weight:500;letter-spacing:0.05em;font-family:'Plus Jakarta Sans',sans-serif;">Igreja Evang&#233;lica Caminhando para Cana&#227;</h2>
+                    </div>
+                </div>
             </main>
+
+            <!-- Rodapé -->
+            <footer style="position:relative;z-index:20;padding:1rem 1.5rem 1.75rem;text-align:center;">
+                <p style="font-family:'Cinzel',serif;font-size:clamp(0.6rem,0.9vw,0.8rem);letter-spacing:0.45em;color:#737373;font-weight:500;text-transform:uppercase;">DEUS ABEN&#199;OE SUA GENEROSIDADE</p>
+            </footer>
         </div>
     </div>
 
@@ -1017,6 +1043,113 @@
                 }
             });
             obs.observe(overlay, { attributes: true, attributeFilter: ['style'] });
+        }
+    })();
+    </script>
+
+    <!-- =====================================================
+         TITHES SCREEN — Particle Engine + Live Clock
+         Roda apenas quando a tela de dizimos esta visivel
+    ===================================================== -->
+    <script>
+    (function () {
+        'use strict';
+
+        const tCanvas = document.getElementById('tithes-particles-canvas');
+        const tCtx    = tCanvas ? tCanvas.getContext('2d') : null;
+        let tParticles = [];
+        let tFrame = null;
+        let tRunning = false;
+        let tcw = 0, tch = 0;
+
+        function resizeTithesCanvas() {
+            if (!tCanvas) return;
+            tcw = tCanvas.width  = window.innerWidth;
+            tch = tCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeTithesCanvas);
+        resizeTithesCanvas();
+
+        function makeEmber() {
+            return {
+                x: Math.random() * tcw,
+                y: Math.random() * tch,
+                size:      Math.random() * 2.2 + 0.5,
+                speedY:   -(Math.random() * 0.35 + 0.1),
+                speedX:   (Math.random() - 0.5) * 0.2,
+                opacity:   Math.random() * 0.6 + 0.15,
+                fadeSpeed: Math.random() * 0.006 + 0.002,
+                fadingOut: Math.random() > 0.5
+            };
+        }
+
+        function initEmbers() {
+            tParticles = [];
+            for (let i = 0; i < 48; i++) tParticles.push(makeEmber());
+        }
+
+        function tAnimLoop() {
+            if (!tRunning || !tCtx) return;
+            tCtx.clearRect(0, 0, tcw, tch);
+            tParticles.forEach(function(p) {
+                p.y += p.speedY;
+                p.x += p.speedX;
+                if (p.fadingOut) {
+                    p.opacity -= p.fadeSpeed;
+                    if (p.opacity <= 0.1) p.fadingOut = false;
+                } else {
+                    p.opacity += p.fadeSpeed;
+                    if (p.opacity >= 0.7) p.fadingOut = true;
+                }
+                if (p.y < -10 || p.x < -10 || p.x > tcw + 10) {
+                    var e = makeEmber(); e.y = tch + 5;
+                    Object.assign(p, e);
+                }
+                tCtx.beginPath();
+                tCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                tCtx.fillStyle   = 'rgba(234,179,8,' + p.opacity + ')';
+                tCtx.shadowBlur  = 10;
+                tCtx.shadowColor = 'rgba(234,179,8,0.4)';
+                tCtx.fill();
+                tCtx.shadowBlur  = 0;
+            });
+            tFrame = requestAnimationFrame(tAnimLoop);
+        }
+
+        function startTithes() {
+            if (tRunning) return;
+            resizeTithesCanvas(); initEmbers();
+            tRunning = true; tAnimLoop();
+        }
+
+        function stopTithes() {
+            tRunning = false;
+            if (tFrame) { cancelAnimationFrame(tFrame); tFrame = null; }
+            if (tCtx) tCtx.clearRect(0, 0, tcw, tch);
+        }
+
+        var tClockTick = null;
+        function updateTithesClock() {
+            var now = new Date();
+            var el  = document.getElementById('tithes-live-clock');
+            if (el) el.textContent = now.toLocaleTimeString('pt-BR', { hour12: false });
+        }
+        function startTithesClock() {
+            updateTithesClock();
+            if (!tClockTick) tClockTick = setInterval(updateTithesClock, 1000);
+        }
+        function stopTithesClock() {
+            if (tClockTick) { clearInterval(tClockTick); tClockTick = null; }
+        }
+
+        var tOverlay = document.getElementById('media-tithes-container');
+        if (tOverlay) {
+            var tObs = new MutationObserver(function() {
+                var visible = tOverlay.style.display !== 'none';
+                if (visible) { startTithes(); startTithesClock(); }
+                else         { stopTithes();  stopTithesClock(); }
+            });
+            tObs.observe(tOverlay, { attributes: true, attributeFilter: ['style'] });
         }
     })();
     </script>
