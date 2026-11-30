@@ -2685,3 +2685,259 @@ textarea {
         gap: 2px;
     }
 }
+
+
+/* ============================================================ */
+/* REST SCREEN — Nova Tela de Descanso Cinemática (v2)          */
+/* Adicionado em: 2026-11-29                                     */
+/* ============================================================ */
+
+/* Fundo cinemático escuro para a tela de descanso */
+#rest-screen-overlay {
+    background: radial-gradient(circle at 50% 38%, #141c2e 0%, #0d121f 50%, #06080e 100%) !important;
+    font-family: '"Plus Jakarta Sans"', sans-serif;
+}
+
+/* Raios de luz rotacionando (God Rays) */
+.rest-god-rays {
+    position: absolute;
+    inset: -50%;
+    background: conic-gradient(
+        from 0deg at 50% 50%,
+        rgba(252, 231, 166, 0.05) 0deg,
+        transparent 20deg,
+        rgba(252, 231, 166, 0.08) 45deg,
+        transparent 70deg,
+        rgba(252, 231, 166, 0.05) 110deg,
+        transparent 150deg,
+        rgba(252, 231, 166, 0.09) 190deg,
+        transparent 230deg,
+        rgba(252, 231, 166, 0.06) 275deg,
+        transparent 315deg,
+        rgba(252, 231, 166, 0.05) 360deg
+    );
+    opacity: 0.70;
+    mix-blend-mode: screen;
+    pointer-events: none;
+    animation: restBeamRotate 45s linear infinite;
+    z-index: 0;
+}
+
+/* Orb dourado atrás do conteúdo */
+.rest-light-orb {
+    position: absolute;
+    top: 36%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(245, 197, 100, 0.22) 0%, rgba(212, 160, 23, 0.08) 45%, rgba(0,0,0,0) 70%);
+    filter: blur(48px);
+    pointer-events: none;
+    animation: restBreatheGlow 5s ease-in-out infinite alternate;
+    z-index: 0;
+}
+
+/* Radiância central por trás da cruz */
+.rest-cross-radiance {
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    width: 520px;
+    height: 520px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 237, 179, 0.35) 0%, rgba(245, 197, 100, 0.22) 28%, rgba(212, 160, 23, 0.08) 60%, transparent 80%);
+    filter: blur(40px);
+    transform: translate(-50%, -50%);
+    opacity: 0.55;
+    pointer-events: none;
+    animation: restCrossBreathe 5s ease-in-out infinite alternate;
+    z-index: 1;
+}
+
+/* Wrapper da cruz */
+.rest-cross-wrapper {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Cruz SVG animada */
+.rest-cross-svg {
+    position: relative;
+    width: 340px;
+    height: 520px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: restCrossHaloPulse 5s ease-in-out infinite;
+    opacity: 0.85;
+    filter:
+        drop-shadow(0px 0px 18px rgba(252, 231, 166, 0.65))
+        drop-shadow(0px 0px 45px rgba(245, 197, 100, 0.5))
+        drop-shadow(0px 0px 90px rgba(212, 160, 23, 0.3));
+}
+
+/* Canvas de partículas dentro do overlay */
+.rest-particles-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    opacity: 0.75;
+    pointer-events: none;
+}
+
+/* Container principal do conteúdo (logo + textos) */
+.rest-content-main {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    animation: restFloatSlow 8s ease-in-out infinite;
+    max-width: 1100px;
+    padding: 0 2rem;
+}
+
+/* Wrapper do logo com halo */
+.rest-logo-wrapper {
+    position: relative;
+    margin-bottom: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.rest-logo-halo {
+    position: absolute;
+    inset: -1.5rem;
+    background: radial-gradient(circle, rgba(245, 197, 100, 0.25) 0%, rgba(16, 185, 129, 0.15) 50%, rgba(245, 197, 100, 0.25) 100%);
+    border-radius: 50%;
+    filter: blur(24px);
+    opacity: 0.80;
+    pointer-events: none;
+    animation: restPulseSlow 6s cubic-bezier(0.4,0,0.6,1) infinite;
+}
+
+/* H1 principal */
+.rest-h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: clamp(3.5rem, 7vw, 6.5rem);
+    color: #ffffff;
+    line-height: 1.08;
+    margin-bottom: 1.25rem;
+    text-shadow:
+        0 0 30px rgba(245, 197, 100, 0.4),
+        0 0 60px rgba(245, 197, 100, 0.2),
+        0 4px 18px rgba(0, 0, 0, 0.95);
+}
+
+/* H2 nome da igreja */
+.rest-h2 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.38em;
+    color: #f1f5f9;
+    font-size: clamp(0.75rem, 1.5vw, 1.4rem);
+    text-transform: uppercase;
+    text-shadow: 0 2px 20px rgba(255,255,255,0.25), 0 4px 28px rgba(0,0,0,0.85);
+    margin-top: 0.25rem;
+}
+
+/* Versículo inferior */
+.rest-scripture {
+    margin-top: 1rem;
+    font-size: clamp(0.6rem, 0.9vw, 0.85rem);
+    color: rgba(254, 243, 199, 0.6);
+    font-weight: 300;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+/* Rodapé da tela de descanso */
+.rest-footer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: rgba(148, 163, 184, 0.7);
+    border-top: 1px solid rgba(255,255,255,0.05);
+    background: rgba(0,0,0,0.25);
+    backdrop-filter: blur(8px);
+}
+
+.rest-clock-display {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: monospace;
+    font-size: 0.7rem;
+    color: rgba(253, 230, 138, 0.8);
+}
+
+/* ---- Keyframes exclusivos da tela de descanso ---- */
+@keyframes restBeamRotate {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+@keyframes restBreatheGlow {
+    0%   { opacity: 0.45; transform: translate(-50%, -50%) scale(0.96); }
+    100% { opacity: 0.85; transform: translate(-50%, -50%) scale(1.06); }
+}
+
+@keyframes restCrossBreathe {
+    0%   { transform: translate(-50%, -50%) scale(0.97); opacity: 0.55; }
+    100% { transform: translate(-50%, -50%) scale(1.03); opacity: 0.80; }
+}
+
+@keyframes restCrossHaloPulse {
+    0%   {
+        transform: scale(0.98);
+        filter:
+            drop-shadow(0px 0px 18px rgba(245,197,100,0.35))
+            drop-shadow(0px 0px 45px rgba(212,160,23,0.2));
+        opacity: 0.78;
+    }
+    50%  {
+        transform: scale(1.02);
+        filter:
+            drop-shadow(0px 0px 45px rgba(252,231,166,0.75))
+            drop-shadow(0px 0px 90px rgba(245,197,100,0.45))
+            drop-shadow(0px 0px 130px rgba(184,134,11,0.3));
+        opacity: 1.0;
+    }
+    100% {
+        transform: scale(0.98);
+        filter:
+            drop-shadow(0px 0px 18px rgba(245,197,100,0.35))
+            drop-shadow(0px 0px 45px rgba(212,160,23,0.2));
+        opacity: 0.78;
+    }
+}
+
+@keyframes restFloatSlow {
+    0%, 100% { transform: translateY(0px); }
+    50%       { transform: translateY(-8px); }
+}
+
+@keyframes restPulseSlow {
+    0%, 100% { opacity: 0.80; }
+    50%       { opacity: 0.45; }
+}

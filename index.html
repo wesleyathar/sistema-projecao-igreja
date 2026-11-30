@@ -19,6 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
     <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Rest Screen Extra Fonts: Cormorant Garamond + Plus Jakarta Sans + Cinzel -->
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
 
     <!-- Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -61,25 +63,150 @@
         <div id="lyrics-container">
             <!-- Lyrics injected by JS -->
         </div>
-        <!-- REST SCREEN OVERLAY (Custom Design) -->
-        <div id="rest-screen-overlay" class="tithes-bg blur-bg-overlay animate-fade-in" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; z-index:100; flex-direction:column; justify-content:center; align-items:center; overflow:hidden;">
-            <div class="tithes-bg-overlay"></div>
-            
-            <main class="tithes-main" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
-                
-                <div class="tithes-icon" style="color: #d4af37; margin-bottom: 2rem;">
-                    <img src="logo_igreja_transparent.png" style="width: 18rem; height: 18rem; object-fit: contain; border-radius: 10px;">
+        <!-- REST SCREEN OVERLAY — Tela de Descanso Cinemática v2 -->
+        <div id="rest-screen-overlay" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; z-index:100; flex-direction:column; justify-content:center; align-items:center; overflow:hidden;">
+
+            <!-- Raios de luz rotacionando (God Rays) -->
+            <div aria-hidden="true" class="rest-god-rays"></div>
+
+            <!-- Orb dourado ambiental -->
+            <div aria-hidden="true" class="rest-light-orb"></div>
+
+            <!-- Wrapper da Cruz -->
+            <div aria-hidden="true" class="rest-cross-wrapper">
+                <!-- Radiância central -->
+                <div class="rest-cross-radiance"></div>
+                <!-- Cruz SVG animada com halo pulsante -->
+                <div class="rest-cross-svg">
+                    <svg fill="none" viewBox="0 0 400 620" style="width:100%;height:100%;" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient gradientUnits="userSpaceOnUse" id="restCrossGold" x1="200" x2="200" y1="20" y2="600">
+                                <stop offset="0%"   stop-color="#FFFDE8" stop-opacity="0.95"/>
+                                <stop offset="25%"  stop-color="#FCE7A6" stop-opacity="0.9"/>
+                                <stop offset="60%"  stop-color="#F5C564" stop-opacity="0.75"/>
+                                <stop offset="100%" stop-color="#D4A017" stop-opacity="0.55"/>
+                            </linearGradient>
+                            <linearGradient gradientUnits="userSpaceOnUse" id="restCrossShade" x1="200" x2="200" y1="20" y2="600">
+                                <stop offset="0%"   stop-color="#223252" stop-opacity="0.35"/>
+                                <stop offset="40%"  stop-color="#18233C" stop-opacity="0.25"/>
+                                <stop offset="100%" stop-color="#0F1728" stop-opacity="0.15"/>
+                            </linearGradient>
+                            <filter height="160%" id="restSoftGlow" width="160%" x="-30%" y="-30%">
+                                <feGaussianBlur result="blur" stdDeviation="3"/>
+                                <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                            </filter>
+                        </defs>
+                        <path d="M172 24 H228 V140 H336 V196 H228 V596 H172 V196 H64 V140 H172 Z"
+                              fill="url(#restCrossShade)" filter="url(#restSoftGlow)"
+                              stroke="url(#restCrossGold)" stroke-linejoin="round" stroke-width="2.2"/>
+                        <path d="M177 34 H223 V145 H328 V191 H223 V586 H177 V191 H72 V145 H177 Z"
+                              fill="none" stroke="#FFFBEA" stroke-opacity="0.35" stroke-width="1"/>
+                        <circle cx="200" cy="168" r="42"
+                                stroke="url(#restCrossGold)" stroke-dasharray="4 6"
+                                stroke-opacity="0.5" stroke-width="1.4"/>
+                        <circle cx="200" cy="168" fill="#FFF7CE" fill-opacity="0.12" r="16"/>
+                    </svg>
                 </div>
-                
-                <h1 style="font-family: 'Crimson Pro', serif; font-size: 10rem; font-style: italic; color: #f3f4f6; filter: drop-shadow(0 10px 8px rgba(0,0,0,0.5)); margin-bottom: 1rem;">
-                    Deus abençoe sua vida!
-                </h1>
-                
-                <p style="font-size: 3.6rem; font-weight: 300; letter-spacing: 0.1em; color: #d1d5db; text-transform: uppercase;">
-                    Igreja Evangélica Caminhando para Canaã
-                </p>
-                
-            </main>
+            </div>
+
+            <!-- Canvas de partículas douradas -->
+            <canvas class="rest-particles-canvas" id="rest-particles-canvas"></canvas>
+
+            <!-- Conteúdo principal: logo + textos -->
+            <div class="rest-content-main">
+
+                <!-- Logo da Igreja com halo -->
+                <div class="rest-logo-wrapper">
+                    <div class="rest-logo-halo"></div>
+                    <svg style="position:relative; width:9rem; height:10rem; filter:drop-shadow(0 8px 25px rgba(0,0,0,0.7));" fill="none" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient gradientUnits="userSpaceOnUse" id="restCastleGold" x1="60" x2="140" y1="20" y2="105">
+                                <stop offset="0%"   stop-color="#FFF2B2"/>
+                                <stop offset="35%"  stop-color="#E5B242"/>
+                                <stop offset="70%"  stop-color="#BF8B20"/>
+                                <stop offset="100%" stop-color="#91640E"/>
+                            </linearGradient>
+                            <linearGradient gradientUnits="userSpaceOnUse" id="restHillGreen" x1="100" x2="100" y1="70" y2="165">
+                                <stop offset="0%"   stop-color="#2D7A58"/>
+                                <stop offset="60%"  stop-color="#1B553C"/>
+                                <stop offset="100%" stop-color="#0F3826"/>
+                            </linearGradient>
+                            <linearGradient gradientUnits="userSpaceOnUse" id="restRiverGold" x1="100" x2="100" y1="92" y2="165">
+                                <stop offset="0%"   stop-color="#FFF5C0"/>
+                                <stop offset="45%"  stop-color="#E8BA48"/>
+                                <stop offset="100%" stop-color="#C28A18"/>
+                            </linearGradient>
+                        </defs>
+                        <!-- Escudo verde -->
+                        <path d="M50 78 C50 78 50 162 100 162 C150 162 150 78 150 78 Z" fill="url(#restHillGreen)" stroke="url(#restCastleGold)" stroke-linejoin="round" stroke-width="4.5"/>
+                        <!-- Torre esquerda -->
+                        <rect fill="url(#restCastleGold)" height="42" rx="1.5" width="11" x="65" y="38"/>
+                        <rect fill="url(#restCastleGold)" height="7"  rx="1"   width="17" x="62" y="32"/>
+                        <rect fill="url(#restCastleGold)" height="10" rx="1"   width="4"  x="68.5" y="22"/>
+                        <rect fill="url(#restCastleGold)" height="3"  rx="0.5" width="9"  x="66" y="25"/>
+                        <circle cx="70.5" cy="46" fill="#143324" r="2.2"/>
+                        <!-- Tabernáculo central -->
+                        <rect fill="url(#restCastleGold)" height="38" width="30" x="85" y="42"/>
+                        <path d="M85 43 C85 28 115 28 115 43 Z" fill="url(#restCastleGold)"/>
+                        <circle cx="100" cy="24" fill="url(#restCastleGold)" r="3"/>
+                        <rect fill="url(#restCastleGold)" height="4" width="3" x="98.5" y="27"/>
+                        <rect fill="#143324" height="8"  rx="1.5" width="3" x="91"   y="48"/>
+                        <rect fill="#143324" height="10" rx="1.5" width="3" x="98.5" y="46"/>
+                        <rect fill="#143324" height="8"  rx="1.5" width="3" x="106"  y="48"/>
+                        <!-- Torre direita -->
+                        <rect fill="url(#restCastleGold)" height="32" rx="1" width="18" x="120" y="48"/>
+                        <path d="M120 48 C120 38 138 38 138 48 Z" fill="url(#restCastleGold)"/>
+                        <circle cx="129" cy="35" fill="url(#restCastleGold)" r="2.5"/>
+                        <rect fill="#143324" height="7" rx="1.5" width="4" x="127" y="53"/>
+                        <!-- Muralha -->
+                        <path d="M53 72 H147 V88 H53 Z" fill="url(#restCastleGold)"/>
+                        <rect fill="url(#restCastleGold)" height="7" width="9" x="53"  y="66"/>
+                        <rect fill="url(#restCastleGold)" height="7" width="9" x="67"  y="66"/>
+                        <rect fill="url(#restCastleGold)" height="7" width="9" x="81"  y="66"/>
+                        <rect fill="url(#restCastleGold)" height="7" width="10" x="95" y="66"/>
+                        <rect fill="url(#restCastleGold)" height="7" width="9" x="110" y="66"/>
+                        <rect fill="url(#restCastleGold)" height="7" width="9" x="124" y="66"/>
+                        <rect fill="url(#restCastleGold)" height="7" width="9" x="138" y="66"/>
+                        <!-- Portal -->
+                        <path d="M91 88 V76 C91 71.5 109 71.5 109 76 V88 Z" fill="#143324"/>
+                        <!-- Rio dourado -->
+                        <path d="M100 87 C96 98 84 105 85 118 C86 131 118 132 110 162" fill="none" stroke="url(#restRiverGold)" stroke-linecap="round" stroke-width="9"/>
+                        <path d="M100 87 C96 98 84 105 85 118 C86 131 118 132 110 162" fill="none" opacity="0.9" stroke="#FFF7D6" stroke-linecap="round" stroke-width="2.5"/>
+                        <!-- Texto do logo -->
+                        <text fill="#38A169" font-family="'Plus Jakarta Sans', sans-serif" font-size="10.8" font-weight="800" letter-spacing="0.16em" text-anchor="middle" x="100" y="186">IGREJA EVANGÉLICA</text>
+                        <text fill="#D4A034" font-family="'Plus Jakarta Sans', sans-serif" font-size="8.2"  font-weight="700" letter-spacing="0.14em" text-anchor="middle" x="100" y="201">CAMINHANDO PARA ...</text>
+                    </svg>
+                </div>
+
+                <!-- Frase principal -->
+                <h1 class="rest-h1">Deus abençoe sua vida!</h1>
+
+                <!-- Nome da Igreja -->
+                <h2 class="rest-h2">Igreja Evangélica Caminhando para Canaã</h2>
+
+                <!-- Versículo -->
+                <p class="rest-scripture">"O SENHOR TE ABENÇOE E TE GUARDE" • NÚMEROS 6:24</p>
+            </div>
+
+            <!-- Rodapé com relógio -->
+            <div class="rest-footer">
+                <div class="rest-clock-display">
+                    <svg style="width:0.875rem;height:0.875rem;color:#f59e0b;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    <span id="rest-clock-time">00:00:00</span>
+                    <span style="color:#475569;">•</span>
+                    <span id="rest-clock-date"></span>
+                </div>
+                <div style="display:flex;align-items:center;gap:1rem;font-size:0.68rem;letter-spacing:0.05em;">
+                    <span style="display:flex;align-items:center;gap:0.375rem;color:rgba(203,213,225,0.8);">
+                        <span style="width:0.375rem;height:0.375rem;border-radius:50%;background:#f59e0b;display:inline-block;"></span>
+                        Culto de Celebração
+                    </span>
+                    <span style="color:rgba(203,213,225,0.5);">|</span>
+                    <span style="color:rgba(148,163,184,0.7);">Telão Principal • 1080p / 4K</span>
+                </div>
+            </div>
         </div>
         <!-- CLOCK OVERLAY (Custom Design) -->
         <div id="media-clock-container" class="tithes-bg blur-bg-overlay animate-fade-in" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; z-index:100; flex-direction:column; justify-content:center; align-items:center; overflow:hidden;">
@@ -809,11 +936,144 @@
 
     <script>window.lamejs = {};</script>
     <script src="lame.min.js"></script>
-    <script src="script.js?v=4.6.1"></script>
+    <script src="script.js?v=4.6.2"></script>
     <script>
         // Initialize Lucide icons
         lucide.createIcons();
     </script>
+
+    <!-- =====================================================
+         REST SCREEN — Particle Engine + Live Clock
+         Roda apenas quando a tela de descanso está visível
+    ===================================================== -->
+    <script>
+    (function () {
+        'use strict';
+
+        /* ---- Canvas de Partículas ---- */
+        const canvas = document.getElementById('rest-particles-canvas');
+        const ctx    = canvas ? canvas.getContext('2d') : null;
+        let particles = [];
+        let animFrame = null;
+        let running   = false;
+        let cw = 0, ch = 0;
+
+        function resizeRestCanvas() {
+            if (!canvas) return;
+            cw = canvas.width  = window.innerWidth;
+            ch = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeRestCanvas);
+        resizeRestCanvas();
+
+        const PALETTE = [
+            '45, 100%, 75%',
+            '40, 95%, 68%',
+            '48, 100%, 85%',
+            '35, 90%, 65%'
+        ];
+
+        function makeParticle() {
+            return {
+                x: Math.random() * cw,
+                y: Math.random() * ch,
+                size:       Math.random() * 2.5 + 0.8,
+                baseAlpha:  Math.random() * 0.45 + 0.18,
+                alpha:      0,
+                speedY:    -(Math.random() * 0.4 + 0.12),
+                speedX:    (Math.random() - 0.5) * 0.28,
+                pulseSpeed: Math.random() * 0.02 + 0.01,
+                pulsePhase: Math.random() * Math.PI * 2,
+                hue:        PALETTE[Math.floor(Math.random() * PALETTE.length)]
+            };
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < 55; i++) particles.push(makeParticle());
+        }
+
+        function updateParticle(p) {
+            p.y += p.speedY;
+            p.x += p.speedX;
+            p.pulsePhase += p.pulseSpeed;
+            p.alpha = Math.max(0.05, p.baseAlpha + Math.sin(p.pulsePhase) * 0.2);
+            if (p.y < -15)       { p.y = ch + 10; p.x = Math.random() * cw; }
+            if (p.x < -15)         p.x = cw + 10;
+            if (p.x > cw + 10)     p.x = -15;
+        }
+
+        function drawParticle(p) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fillStyle     = `hsla(${p.hue}, ${p.alpha})`;
+            ctx.shadowBlur    = 10;
+            ctx.shadowColor   = 'rgba(245,197,100,0.7)';
+            ctx.fill();
+            ctx.shadowBlur    = 0;
+        }
+
+        function animLoop() {
+            if (!running || !ctx) return;
+            ctx.clearRect(0, 0, cw, ch);
+            particles.forEach(p => { updateParticle(p); drawParticle(p); });
+            animFrame = requestAnimationFrame(animLoop);
+        }
+
+        function startParticles() {
+            if (running) return;
+            resizeRestCanvas();
+            initParticles();
+            running = true;
+            animLoop();
+        }
+
+        function stopParticles() {
+            running = false;
+            if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+            if (ctx) ctx.clearRect(0, 0, cw, ch);
+        }
+
+        /* ---- Relógio da tela de descanso ---- */
+        let clockTick = null;
+
+        function updateRestClock() {
+            const now = new Date();
+            const te  = document.getElementById('rest-clock-time');
+            const de  = document.getElementById('rest-clock-date');
+            if (te) te.textContent = now.toLocaleTimeString('pt-BR', { hour12: false });
+            if (de) de.textContent = now.toLocaleDateString('pt-BR', {
+                weekday: 'short', day: '2-digit', month: 'short'
+            }).replace('.', '').toUpperCase();
+        }
+
+        function startRestClock() {
+            updateRestClock();
+            if (!clockTick) clockTick = setInterval(updateRestClock, 1000);
+        }
+
+        function stopRestClock() {
+            if (clockTick) { clearInterval(clockTick); clockTick = null; }
+        }
+
+        /* ---- Observer: liga/desliga quando o overlay aparece/desaparece ---- */
+        const overlay = document.getElementById('rest-screen-overlay');
+        if (overlay) {
+            const obs = new MutationObserver(() => {
+                const isVisible = overlay.style.display !== 'none';
+                if (isVisible) {
+                    startParticles();
+                    startRestClock();
+                } else {
+                    stopParticles();
+                    stopRestClock();
+                }
+            });
+            obs.observe(overlay, { attributes: true, attributeFilter: ['style'] });
+        }
+    })();
+    </script>
+
 </body>
 
 </html>
