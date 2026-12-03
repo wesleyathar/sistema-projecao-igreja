@@ -3292,7 +3292,7 @@ textarea {
     position: absolute;
     inset: 0;
     background:
-        radial-gradient(ellipse 48% 42% at 50% 42%, rgba(249, 188, 78, 0.22) 0%, rgba(249, 188, 78, 0.06) 45%, rgba(15, 20, 24, 0) 75%),
+        radial-gradient(ellipse 48% 42% at 50% 42%, rgba(249, 188, 78, 0.12) 0%, rgba(249, 188, 78, 0.035) 45%, rgba(15, 20, 24, 0) 75%),
         radial-gradient(ellipse 52% 24% at 50% 100%, rgba(249, 188, 78, 0.1) 0%, rgba(10, 15, 19, 0) 76%);
 }
 
@@ -3314,8 +3314,8 @@ textarea {
 }
 
 @keyframes clkV3CrossBreathe {
-    0%, 100% { opacity: 0.82; transform: translateY(0px) scale(1); }
-    50% { opacity: 1; transform: translateY(-6px) scale(1.022); }
+    0%, 100% { opacity: 0.26; transform: translateY(0px) scale(1); }
+    50% { opacity: 0.40; transform: translateY(-6px) scale(1.022); }
 }
 
 @keyframes clkV3CrossShimmer {
@@ -3324,8 +3324,8 @@ textarea {
 }
 
 @keyframes clkV3HaloPulse {
-    0%, 100% { opacity: 0.55; transform: scale(0.96); }
-    50% { opacity: 0.95; transform: scale(1.08); }
+    0%, 100% { opacity: 0.25; transform: scale(0.96); }
+    50% { opacity: 0.45; transform: scale(1.08); }
 }
 
 .clk-v3-halo {
@@ -3346,7 +3346,7 @@ textarea {
     height: 76vh;
     width: auto;
     max-width: 80vw;
-    filter: drop-shadow(0 0 28px rgba(249, 188, 78, 0.38)) drop-shadow(0 0 64px rgba(249, 188, 78, 0.2));
+    filter: drop-shadow(0 0 18px rgba(249, 188, 78, 0.22)) drop-shadow(0 0 42px rgba(249, 188, 78, 0.1));
 }
 
 .clk-v3-cross-shimmer {
@@ -3371,9 +3371,9 @@ textarea {
 
 .clk-v3-clock-display {
     font-family: 'Mulish', sans-serif;
-    font-size: 32px;
-    line-height: 36px;
-    letter-spacing: -0.5px;
+    font-size: clamp(68px, 16.5vw, 310px);
+    line-height: 1;
+    letter-spacing: -0.025em;
     font-weight: 900;
     color: #DFE3E9;
     font-variant-numeric: tabular-nums;
@@ -3382,26 +3382,17 @@ textarea {
     margin: 0;
 }
 
-@media (min-width: 768px) {
-    .clk-v3-clock-display {
-        font-size: 180px;
-        line-height: 180px;
-        letter-spacing: -3px;
-        font-weight: 900;
-    }
-}
-
 .clk-v3-meta {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
 }
 
 .clk-v3-date {
     font-family: 'Lato', sans-serif;
-    font-size: 20px;
-    line-height: 28px;
+    font-size: clamp(15px, 1.45vw, 28px);
+    line-height: 1.35;
     letter-spacing: 3px;
     font-weight: 700;
     color: #F9BC4E;
@@ -3412,8 +3403,8 @@ textarea {
 
 .clk-v3-sync {
     font-family: 'Lato', sans-serif;
-    font-size: 11px;
-    line-height: 16px;
+    font-size: clamp(10px, 0.8vw, 14px);
+    line-height: 1.4;
     letter-spacing: 2.5px;
     font-weight: 500;
     color: #BBCAC1;
