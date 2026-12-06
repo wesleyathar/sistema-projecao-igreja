@@ -30,7 +30,7 @@
     <!-- Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <link rel="stylesheet" href="style.css?v=4.5.7">
+    <link rel="stylesheet" href="style.css?v=4.5.8">
 </head>
 
 <body>
@@ -271,30 +271,6 @@
             </div>
             <!-- END: Minimalist Cross Silhouette -->
 
-            <!-- BEGIN: Projection Top Status Bar -->
-            <header class="tithes-v4-header" data-purpose="top-projection-bar">
-                <!-- Identificador de Transmissão / Culto -->
-                <div style="display:flex;align-items:center;gap:0.75rem;">
-                    <span style="display:flex;width:0.625rem;height:0.625rem;position:relative;">
-                        <span class="tithes-ping-dot" style="position:absolute;display:inline-flex;width:100%;height:100%;border-radius:9999px;background:#fbbf24;opacity:0.75;"></span>
-                        <span style="position:relative;display:inline-flex;border-radius:9999px;width:0.625rem;height:0.625rem;background:#f59e0b;"></span>
-                    </span>
-                    <span style="font-family:'Cinzel',serif;color:#d4d4d4;letter-spacing:0.1em;font-size:11px;font-weight:600;">CULTO AO VIVO &#8226; D&#205;ZIMOS E OFERTAS</span>
-                </div>
-                <!-- Controles discretos do operador de Projeção -->
-                <div style="display:flex;align-items:center;gap:1rem;">
-                    <div style="font-family:monospace;color:rgba(253,230,138,0.8);font-size:0.875rem;letter-spacing:0.1em;padding:0.125rem 0.5rem;border-radius:0.25rem;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);" id="live-clock">00:00:00</div>
-                    <button class="tithes-v4-fs-btn" id="fullscreen-btn" title="Alternar Tela Cheia (F11)" type="button">
-                        <svg style="width:1rem;height:1rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
-                        </svg>
-                    </button>
-                    <button class="tithes-v4-blackout-btn" id="blackout-btn" title="Blackout / Apagar Telão (Tecla B)" type="button">
-                        BLACKOUT
-                    </button>
-                </div>
-            </header>
-            <!-- END: Projection Top Status Bar -->
 
             <!-- BEGIN: Main Projection Area -->
             <main class="tithes-v4-main" data-purpose="projection-content">
@@ -1164,7 +1140,7 @@
     </script>
 
     <!-- =====================================================
-         TITHES SCREEN v4 — Partículas + Relógio + Copiar + Blackout
+         TITHES SCREEN v4 — Partículas + Estrelas + Cometas + Meteoros + Copiar PIX
          Roda apenas quando a tela de dizimos esta visivel
     ===================================================== -->
     <script>
@@ -1173,21 +1149,17 @@
 
         var tOverlay = document.getElementById('media-tithes-container');
 
-        // 1. Partículas celestiais douradas no Canvas
+        // 1. Partículas celestes + estrelas cintilantes + cometas + meteoros
         var tCanvas = document.getElementById('tithes-particles-canvas');
         var tCtx    = tCanvas ? tCanvas.getContext('2d') : null;
         var tParticles = [];
-        var tFrame = null;
-        var tRunning = false;
+        var tStars     = [];
+        var tComets    = [];
+        var tMeteors   = [];
+        var tFrame     = null;
+        var tRunning   = false;
+        var tTick      = 0;
         var tcw = 0, tch = 0;
-
-        function resizeTithesCanvas() {
-            if (!tCanvas) return;
-            tcw = tCanvas.width  = window.innerWidth;
-            tch = tCanvas.height = window.innerHeight;
-        }
-        window.addEventListener('resize', resizeTithesCanvas);
-        resizeTithesCanvas();
 
         function makeEmber() {
             return {
@@ -1202,15 +1174,77 @@
             };
         }
 
-        function initEmbers() {
+        function initCosmicScene() {
+            if (!tCanvas) return;
+            tcw = tCanvas.width  = window.innerWidth;
+            tch = tCanvas.height = window.innerHeight;
+
             tParticles = [];
             for (var i = 0; i < 48; i++) tParticles.push(makeEmber());
+
+            tStars = [];
+            for (var s = 0; s < 110; s++) {
+                var palette = s % 6 === 0
+                    ? '249, 188, 78'
+                    : (s % 4 === 0 ? '84, 221, 172' : '223, 227, 233');
+                tStars.push({
+                    x: ((s * 197 + 31) % 997) / 997 * tcw,
+                    y: ((s * 313 + 73) % 991) / 991 * tch,
+                    r: (s % 6 === 0) ? 1.7 : ((s % 3 === 0) ? 1.1 : 0.7),
+                    rgb: palette,
+                    baseAlpha: 0.22 + ((s * 17) % 45) / 100,
+                    phase: (s * 0.7) % (Math.PI * 2),
+                    speed: 0.015 + (s % 5) * 0.006
+                });
+            }
+
+            tMeteors = [
+                { x: tcw * 0.16, y: tch * 0.14, vx: 6.2, vy: 2.7, len: 95, life: 0.55, color: '249, 188, 78' },
+                { x: tcw * 0.74, y: tch * 0.22, vx: 5.5, vy: 2.3, len: 80, life: 0.35, color: '223, 227, 233' }
+            ];
+
+            tComets = [
+                { x: tcw * 0.22, y: tch * 0.24, vx: 1.35, vy: 0.5, len: 185, radius: 2.7, color: '249, 188, 78' },
+                { x: tcw * 0.80, y: tch * 0.70, vx: -1.1, vy: 0.4, len: 155, radius: 2.3, color: '84, 221, 172' }
+            ];
         }
+
+        function spawnTithesMeteor() {
+            var fromLeft = Math.random() > 0.35;
+            tMeteors.push({
+                x: fromLeft ? Math.random() * tcw * 0.65 : tcw * (0.35 + Math.random() * 0.6),
+                y: Math.random() * tch * 0.45,
+                vx: (fromLeft ? 1 : -1) * (5.2 + Math.random() * 3.5),
+                vy: 2.2 + Math.random() * 1.8,
+                len: 75 + Math.random() * 65,
+                life: 1,
+                color: Math.random() > 0.35 ? '249, 188, 78' : '223, 227, 233'
+            });
+        }
+
+        window.addEventListener('resize', function () {
+            if (tRunning) initCosmicScene();
+        });
 
         function tAnimLoop() {
             if (!tRunning || !tCtx) return;
+            tTick += 1;
             tCtx.clearRect(0, 0, tcw, tch);
-            tParticles.forEach(function (p) {
+
+            // Estrelas cintilantes
+            for (var s = 0; s < tStars.length; s++) {
+                var st = tStars[s];
+                var twinkle = 0.65 + 0.35 * Math.sin(tTick * st.speed + st.phase);
+                var alpha = Math.min(0.95, st.baseAlpha * twinkle);
+                tCtx.beginPath();
+                tCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+                tCtx.fillStyle = 'rgba(' + st.rgb + ',' + alpha.toFixed(3) + ')';
+                tCtx.fill();
+            }
+
+            // Partículas douradas flutuantes
+            for (var i = 0; i < tParticles.length; i++) {
+                var p = tParticles[i];
                 p.y += p.speedY;
                 p.x += p.speedX;
                 if (p.fadingOut) {
@@ -1231,23 +1265,79 @@
                 tCtx.shadowColor = 'rgba(234,179,8,0.4)';
                 tCtx.fill();
                 tCtx.shadowBlur  = 0;
-            });
+            }
+
+            // Cometas lentos com cauda luminosa
+            for (var c = 0; c < tComets.length; c++) {
+                var cm = tComets[c];
+                var normC = Math.hypot(cm.vx, cm.vy) || 1;
+                var txC = cm.x - (cm.vx / normC) * cm.len;
+                var tyC = cm.y - (cm.vy / normC) * cm.len;
+                var gradC = tCtx.createLinearGradient(cm.x, cm.y, txC, tyC);
+                gradC.addColorStop(0, 'rgba(' + cm.color + ', 0.72)');
+                gradC.addColorStop(0.35, 'rgba(' + cm.color + ', 0.24)');
+                gradC.addColorStop(1, 'rgba(' + cm.color + ', 0)');
+
+                tCtx.beginPath();
+                tCtx.moveTo(cm.x, cm.y);
+                tCtx.lineTo(txC, tyC);
+                tCtx.strokeStyle = gradC;
+                tCtx.lineWidth = cm.radius * 1.3;
+                tCtx.lineCap = 'round';
+                tCtx.stroke();
+
+                tCtx.beginPath();
+                tCtx.arc(cm.x, cm.y, cm.radius, 0, Math.PI * 2);
+                tCtx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                tCtx.fill();
+
+                cm.x += cm.vx;
+                cm.y += cm.vy;
+                if (cm.x > tcw + cm.len || cm.x < -cm.len || cm.y > tch + cm.len) {
+                    cm.x = cm.vx > 0 ? -40 : tcw + 40;
+                    cm.y = Math.random() * tch * 0.65;
+                }
+            }
+
+            // Meteoros rápidos (estrelas cadentes)
+            for (var m = tMeteors.length - 1; m >= 0; m--) {
+                var mt = tMeteors[m];
+                var normM = Math.hypot(mt.vx, mt.vy) || 1;
+                var txM = mt.x - (mt.vx / normM) * mt.len;
+                var tyM = mt.y - (mt.vy / normM) * mt.len;
+                var gradM = tCtx.createLinearGradient(mt.x, mt.y, txM, tyM);
+                gradM.addColorStop(0, 'rgba(' + mt.color + ', ' + (0.85 * mt.life).toFixed(3) + ')');
+                gradM.addColorStop(1, 'rgba(' + mt.color + ', 0)');
+
+                tCtx.beginPath();
+                tCtx.moveTo(mt.x, mt.y);
+                tCtx.lineTo(txM, tyM);
+                tCtx.strokeStyle = gradM;
+                tCtx.lineWidth = 1.6;
+                tCtx.lineCap = 'round';
+                tCtx.stroke();
+
+                tCtx.beginPath();
+                tCtx.arc(mt.x, mt.y, 1.5, 0, Math.PI * 2);
+                tCtx.fillStyle = 'rgba(255, 255, 255, ' + (0.9 * mt.life).toFixed(3) + ')';
+                tCtx.fill();
+
+                mt.x += mt.vx;
+                mt.y += mt.vy;
+                mt.life -= 0.012;
+                if (mt.life <= 0 || mt.x < -mt.len || mt.x > tcw + mt.len || mt.y > tch + mt.len) {
+                    tMeteors.splice(m, 1);
+                }
+            }
+
+            if (tMeteors.length < 3 && Math.random() < 0.025) {
+                spawnTithesMeteor();
+            }
+
             tFrame = requestAnimationFrame(tAnimLoop);
         }
 
-        // 2. Relógio Digital no Header
-        var tClockTimer = null;
-        function updateTithesHeaderClock() {
-            var clockElement = document.getElementById('live-clock');
-            if (!clockElement) return;
-            var now = new Date();
-            var hours = String(now.getHours()).padStart(2, '0');
-            var minutes = String(now.getMinutes()).padStart(2, '0');
-            var seconds = String(now.getSeconds()).padStart(2, '0');
-            clockElement.textContent = hours + ':' + minutes + ':' + seconds;
-        }
-
-        // 3. Copiar PIX ao clicar com feedback visual
+        // 2. Copiar PIX ao clicar com feedback visual
         var pixTrigger = document.getElementById('pix-copy-trigger');
         var feedback = document.getElementById('copy-feedback');
         if (pixTrigger && feedback) {
@@ -1264,58 +1354,11 @@
             });
         }
 
-        // 4. Controle de Tela Cheia (Fullscreen)
-        var fullscreenBtn = document.getElementById('fullscreen-btn');
-        if (fullscreenBtn) {
-            fullscreenBtn.addEventListener('click', function () {
-                if (!document.fullscreenElement) {
-                    document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(function () {});
-                } else {
-                    document.exitFullscreen && document.exitFullscreen().catch(function () {});
-                }
-            });
-        }
-
-        // 5. Controle de Blackout local (Tecla 'B' apenas quando a tela de dízimos está visível)
-        var blackoutBtn = document.getElementById('blackout-btn');
-        var blackoutOverlay = document.getElementById('blackout-overlay');
-        var isTithesBlackout = false;
-
-        function toggleTithesBlackout() {
-            if (!blackoutOverlay || !blackoutBtn) return;
-            isTithesBlackout = !isTithesBlackout;
-            if (isTithesBlackout) {
-                blackoutOverlay.classList.add('is-active');
-                blackoutBtn.textContent = 'ATIVO';
-                blackoutBtn.classList.add('active-blackout');
-            } else {
-                blackoutOverlay.classList.remove('is-active');
-                blackoutBtn.textContent = 'BLACKOUT';
-                blackoutBtn.classList.remove('active-blackout');
-            }
-        }
-
-        if (blackoutBtn) {
-            blackoutBtn.addEventListener('click', toggleTithesBlackout);
-        }
-
-        window.addEventListener('keydown', function (e) {
-            if (!tOverlay || tOverlay.style.display === 'none' || tOverlay.style.display === '') return;
-            if (e.key === 'b' || e.key === 'B') {
-                toggleTithesBlackout();
-            }
-        });
-
         function startTithes() {
             if (!tRunning) {
-                resizeTithesCanvas();
-                initEmbers();
+                initCosmicScene();
                 tRunning = true;
                 tAnimLoop();
-            }
-            updateTithesHeaderClock();
-            if (!tClockTimer) {
-                tClockTimer = setInterval(updateTithesHeaderClock, 1000);
             }
         }
 
@@ -1323,7 +1366,6 @@
             tRunning = false;
             if (tFrame) { cancelAnimationFrame(tFrame); tFrame = null; }
             if (tCtx) tCtx.clearRect(0, 0, tcw, tch);
-            if (tClockTimer) { clearInterval(tClockTimer); tClockTimer = null; }
         }
 
         if (tOverlay) {

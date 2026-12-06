@@ -3686,14 +3686,14 @@ textarea {
 
 .tithes-v4-scripture {
     text-align: center;
-    max-width: 64rem;
-    margin: 0 auto 1.75rem;
+    max-width: 90vw;
+    margin: 0 auto clamp(1.25rem, 2.8vh, 2.5rem);
     padding: 0 1rem;
 }
 
 .tithes-v4-verse {
     font-family: 'Cormorant Garamond', Georgia, serif;
-    font-size: 1.875rem;
+    font-size: clamp(1.85rem, 3vw, 56px);
     line-height: 1.25;
     color: #fbfbfd;
     font-style: italic;
@@ -3703,32 +3703,15 @@ textarea {
     margin: 0;
 }
 
-@media (min-width: 640px) {
-    .tithes-v4-verse { font-size: 2.25rem; line-height: 1.25; }
-}
-@media (min-width: 768px) {
-    .tithes-v4-verse { font-size: 42px; }
-}
-@media (min-width: 1024px) {
-    .tithes-v4-verse { font-size: 46px; }
-}
-
 .tithes-v4-ref {
     font-family: 'Cinzel', serif;
-    font-size: 0.75rem;
-    line-height: 1rem;
+    font-size: clamp(0.8rem, 1.1vw, 1.25rem);
+    line-height: 1.3;
     letter-spacing: 0.35em;
     color: rgba(253, 230, 138, 0.7);
     font-weight: 600;
     margin: 0.875rem 0 0;
     text-transform: uppercase;
-}
-
-@media (min-width: 640px) {
-    .tithes-v4-ref { font-size: 0.875rem; line-height: 1.25rem; }
-}
-@media (min-width: 768px) {
-    .tithes-v4-ref { font-size: 1rem; line-height: 1.5rem; }
 }
 
 .tithes-v4-card {
@@ -3740,36 +3723,28 @@ textarea {
         0 25px 60px -15px rgba(0, 0, 0, 0.85),
         0 0 40px -10px rgba(212, 175, 55, 0.1),
         inset 0 1px 1px 0 rgba(255, 255, 255, 0.12);
-    width: 100%;
-    max-width: 64rem;
+    width: 92vw;
+    max-width: 1760px;
     border-radius: 32px;
-    padding: 2.25rem 2rem;
+    padding: clamp(2rem, 4.5vh, 4.25rem) clamp(1.5rem, 3vw, 4rem);
     margin: 0 auto;
     text-align: center;
     position: relative;
     overflow: hidden;
 }
 
-@media (min-width: 640px) {
-    .tithes-v4-card { padding: 2.75rem 3rem; }
-}
-
 .tithes-v4-badge {
     background: linear-gradient(to right, #f59e0b, #d97706, #ea580c);
     color: #ffffff;
     font-weight: 900;
-    font-size: 0.75rem;
-    line-height: 1rem;
+    font-size: clamp(0.85rem, 1.15vw, 1.25rem);
+    line-height: 1.2;
     letter-spacing: 0.2em;
-    padding: 0.5rem 2rem;
+    padding: clamp(0.55rem, 0.95vh, 0.95rem) clamp(2.25rem, 3.2vw, 3.5rem);
     border-radius: 9999px;
     box-shadow: 0 4px 20px rgba(234, 88, 12, 0.4);
     border: 1px solid rgba(252, 211, 77, 0.4);
     text-transform: uppercase;
-}
-
-@media (min-width: 640px) {
-    .tithes-v4-badge { font-size: 0.875rem; line-height: 1.25rem; }
 }
 
 .tithes-v4-pix-row {
@@ -3778,26 +3753,20 @@ textarea {
     align-items: center;
     justify-content: center;
     gap: 1.5rem;
-    margin: 0.5rem 0;
-}
-
-@media (min-width: 768px) {
-    .tithes-v4-pix-row {
-        flex-direction: row;
-        gap: 2.5rem;
-    }
+    margin: clamp(0.5rem, 1.5vh, 1.25rem) 0;
 }
 
 .tithes-v4-copy-trigger {
     cursor: pointer;
     text-align: center;
+    width: 100%;
 }
 
 .tithes-v4-pix-key {
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     font-weight: 800;
-    font-size: 1.5rem;
-    line-height: 2rem;
+    font-size: clamp(1.5rem, 5.4vw, 102px);
+    line-height: 1.08;
     color: #ffffff;
     letter-spacing: -0.025em;
     text-shadow: 0 0 25px rgba(255, 255, 255, 0.3);
@@ -3811,18 +3780,8 @@ textarea {
     color: #fef3c7;
 }
 
-@media (min-width: 640px) {
-    .tithes-v4-pix-key { font-size: 1.875rem; line-height: 2.25rem; }
-}
-@media (min-width: 768px) {
-    .tithes-v4-pix-key { font-size: 2.25rem; line-height: 2.5rem; }
-}
-@media (min-width: 1024px) {
-    .tithes-v4-pix-key { font-size: 3rem; line-height: 1; }
-}
-
 .tithes-v4-logo {
-    height: 5rem;
+    height: clamp(5rem, min(7.5vw, 11vh), 9rem);
     width: auto;
     object-fit: contain;
     filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5)) brightness(1.05);
@@ -3830,45 +3789,33 @@ textarea {
     display: block;
 }
 
-@media (min-width: 768px) {
-    .tithes-v4-logo { height: 6rem; }
-}
-
 .tithes-v4-church {
     color: #e5e5e5;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    font-size: clamp(0.95rem, 1.25vw, 1.5rem);
+    line-height: 1.4;
     font-weight: 500;
     letter-spacing: 0.025em;
     margin: 0;
 }
 
-@media (min-width: 640px) {
-    .tithes-v4-church { font-size: 1rem; line-height: 1.5rem; }
-}
-
 .tithes-v4-footer {
     position: relative;
     z-index: 20;
-    padding-bottom: 1.75rem;
+    padding-bottom: clamp(1.25rem, 2.4vh, 2rem);
     padding-top: 0.5rem;
     text-align: center;
 }
 
 .tithes-v4-footer-text {
     font-family: 'Cinzel', serif;
-    font-size: 0.75rem;
-    line-height: 1rem;
+    font-size: clamp(0.75rem, 0.95vw, 1rem);
+    line-height: 1.3;
     letter-spacing: 0.45em;
     color: #a3a3a3;
     font-weight: 500;
     text-transform: uppercase;
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
     margin: 0;
-}
-
-@media (min-width: 640px) {
-    .tithes-v4-footer-text { font-size: 0.875rem; line-height: 1.25rem; }
 }
 
 .tithes-v4-blackout-overlay {
