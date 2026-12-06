@@ -3541,13 +3541,18 @@ textarea {
 }
 
 /* ============================================================
-   TITHES SCREEN v3 — Layout Exato com QR Code PIX
+   TITHES SCREEN v4 — Tela Anterior Restaurada (Sem QR Code, Com Header)
    ============================================================ */
 #media-tithes-container,
 #media-tithes-container *,
 #media-tithes-container *::before,
 #media-tithes-container *::after {
     box-sizing: border-box;
+}
+
+#media-tithes-container ::selection {
+    background-color: #f59e0b;
+    color: #000000;
 }
 
 #media-tithes-container {
@@ -3564,7 +3569,7 @@ textarea {
     padding: 0;
 }
 
-.tithes-v3-bg {
+.tithes-v4-bg {
     position: absolute;
     inset: 0;
     pointer-events: none;
@@ -3572,14 +3577,14 @@ textarea {
     background: radial-gradient(circle at 50% 40%, rgba(26, 33, 54, 0.7) 0%, rgba(13, 16, 26, 0.95) 60%, rgba(7, 8, 13, 1) 100%);
 }
 
-.tithes-v3-halo {
+.tithes-v4-halo {
     position: absolute;
     inset: 0;
     background: radial-gradient(circle at 50% 45%, rgba(212, 175, 55, 0.22) 0%, rgba(16, 185, 129, 0.14) 35%, rgba(99, 102, 241, 0.08) 60%, transparent 80%);
     animation: 8s ease-in-out 0s infinite normal none running tithesHolyBreathing;
 }
 
-.tithes-v3-grid {
+.tithes-v4-grid {
     position: absolute;
     inset: 0;
     opacity: 0.10;
@@ -3587,7 +3592,7 @@ textarea {
     background-size: 48px 48px;
 }
 
-.tithes-v3-cross-wrap {
+.tithes-v4-cross-wrap {
     position: absolute;
     inset: 0;
     display: flex;
@@ -3597,20 +3602,75 @@ textarea {
     z-index: 1;
 }
 
-.tithes-v3-cross {
+.tithes-v4-cross {
+    width: 520px;
+    height: 720px;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 100%;
-    height: 100%;
     opacity: 0.98;
     filter: drop-shadow(rgba(212, 175, 55, 0.95) 0px 0px 36px) drop-shadow(rgba(16, 185, 129, 0.65) 0px 0px 75px);
     animation: 3.8s ease-in-out 0s infinite normal none running tithesHolyBreathing;
     transform-origin: center center;
 }
 
-.tithes-v3-main {
+.tithes-v4-header {
+    position: relative;
+    z-index: 20;
+    width: 100%;
+    padding: 1rem 2rem 0.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #a3a3a3;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.4), transparent);
+}
+
+.tithes-v4-fs-btn {
+    padding: 0.375rem;
+    border-radius: 0.375rem;
+    background: transparent;
+    border: none;
+    color: #d4d4d4;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tithes-v4-fs-btn:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.tithes-v4-blackout-btn {
+    padding: 0.25rem 0.625rem;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 0.25rem;
+    letter-spacing: 0.05em;
+    background-color: rgba(38, 38, 38, 0.8);
+    color: #fcd34d;
+    border: 1px solid #404040;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.tithes-v4-blackout-btn:hover {
+    background-color: #404040;
+}
+
+.tithes-v4-blackout-btn.active-blackout {
+    color: #f87171;
+}
+
+.tithes-v4-main {
     position: relative;
     z-index: 10;
     width: 100%;
@@ -3624,16 +3684,16 @@ textarea {
     margin-top: -0.5rem;
 }
 
-.tithes-v3-scripture {
+.tithes-v4-scripture {
     text-align: center;
-    max-width: 82rem;
-    margin: 0 auto clamp(1.25rem, 2.5vh, 2.25rem);
+    max-width: 64rem;
+    margin: 0 auto 1.75rem;
     padding: 0 1rem;
 }
 
-.tithes-v3-verse {
+.tithes-v4-verse {
     font-family: 'Cormorant Garamond', Georgia, serif;
-    font-size: clamp(1.85rem, 2.8vw, 52px);
+    font-size: 1.875rem;
     line-height: 1.25;
     color: #fbfbfd;
     font-style: italic;
@@ -3643,10 +3703,20 @@ textarea {
     margin: 0;
 }
 
-.tithes-v3-ref {
+@media (min-width: 640px) {
+    .tithes-v4-verse { font-size: 2.25rem; line-height: 1.25; }
+}
+@media (min-width: 768px) {
+    .tithes-v4-verse { font-size: 42px; }
+}
+@media (min-width: 1024px) {
+    .tithes-v4-verse { font-size: 46px; }
+}
+
+.tithes-v4-ref {
     font-family: 'Cinzel', serif;
-    font-size: clamp(0.8rem, 1.05vw, 1.15rem);
-    line-height: 1.3;
+    font-size: 0.75rem;
+    line-height: 1rem;
     letter-spacing: 0.35em;
     color: rgba(253, 230, 138, 0.7);
     font-weight: 600;
@@ -3654,7 +3724,14 @@ textarea {
     text-transform: uppercase;
 }
 
-.tithes-v3-card {
+@media (min-width: 640px) {
+    .tithes-v4-ref { font-size: 0.875rem; line-height: 1.25rem; }
+}
+@media (min-width: 768px) {
+    .tithes-v4-ref { font-size: 1rem; line-height: 1.5rem; }
+}
+
+.tithes-v4-card {
     background: rgba(18, 22, 33, 0.78);
     backdrop-filter: blur(28px);
     -webkit-backdrop-filter: blur(28px);
@@ -3663,31 +3740,39 @@ textarea {
         0 25px 60px -15px rgba(0, 0, 0, 0.85),
         0 0 40px -10px rgba(212, 175, 55, 0.1),
         inset 0 1px 1px 0 rgba(255, 255, 255, 0.12);
-    width: 92vw;
-    max-width: 1620px;
+    width: 100%;
+    max-width: 64rem;
     border-radius: 32px;
-    padding: clamp(1.5rem, 3vh, 3.25rem) clamp(1.5rem, 3vw, 3.75rem);
+    padding: 2.25rem 2rem;
     margin: 0 auto;
     text-align: center;
     position: relative;
     overflow: hidden;
 }
 
-.tithes-v3-badge {
+@media (min-width: 640px) {
+    .tithes-v4-card { padding: 2.75rem 3rem; }
+}
+
+.tithes-v4-badge {
     background: linear-gradient(to right, #f59e0b, #d97706, #ea580c);
     color: #ffffff;
     font-weight: 900;
-    font-size: clamp(0.85rem, 1.05vw, 1.15rem);
-    line-height: 1.2;
+    font-size: 0.75rem;
+    line-height: 1rem;
     letter-spacing: 0.2em;
-    padding: clamp(0.55rem, 0.9vh, 0.85rem) clamp(2rem, 3vw, 3.25rem);
+    padding: 0.5rem 2rem;
     border-radius: 9999px;
     box-shadow: 0 4px 20px rgba(234, 88, 12, 0.4);
     border: 1px solid rgba(252, 211, 77, 0.4);
     text-transform: uppercase;
 }
 
-.tithes-v3-pix-row {
+@media (min-width: 640px) {
+    .tithes-v4-badge { font-size: 0.875rem; line-height: 1.25rem; }
+}
+
+.tithes-v4-pix-row {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -3697,26 +3782,22 @@ textarea {
 }
 
 @media (min-width: 768px) {
-    .tithes-v3-pix-row {
+    .tithes-v4-pix-row {
         flex-direction: row;
-        gap: clamp(1.5rem, 3vw, 3.5rem);
+        gap: 2.5rem;
     }
 }
 
-.tithes-v3-copy-trigger {
+.tithes-v4-copy-trigger {
     cursor: pointer;
     text-align: center;
 }
 
-@media (min-width: 768px) {
-    .tithes-v3-copy-trigger { text-align: left; }
-}
-
-.tithes-v3-pix-key {
+.tithes-v4-pix-key {
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     font-weight: 800;
-    font-size: clamp(1.25rem, 2.95vw, 56px);
-    line-height: 1.1;
+    font-size: 1.5rem;
+    line-height: 2rem;
     color: #ffffff;
     letter-spacing: -0.025em;
     text-shadow: 0 0 25px rgba(255, 255, 255, 0.3);
@@ -3726,35 +3807,22 @@ textarea {
     margin: 0;
 }
 
-.tithes-v3-copy-trigger:hover .tithes-v3-pix-key {
+.tithes-v4-copy-trigger:hover .tithes-v4-pix-key {
     color: #fef3c7;
 }
 
-.tithes-v3-qr-box {
-    width: clamp(13rem, min(22vw, 36vh), 26rem);
-    height: clamp(13rem, min(22vw, 36vh), 26rem);
-    background-color: #ffffff;
+@media (min-width: 640px) {
+    .tithes-v4-pix-key { font-size: 1.875rem; line-height: 2.25rem; }
+}
+@media (min-width: 768px) {
+    .tithes-v4-pix-key { font-size: 2.25rem; line-height: 2.5rem; }
+}
+@media (min-width: 1024px) {
+    .tithes-v4-pix-key { font-size: 3rem; line-height: 1; }
 }
 
-#pix-qrcode img,
-#pix-qrcode canvas {
-    width: 100% !important;
-    height: 100% !important;
-    display: block;
-    image-rendering: pixelated;
-}
-
-.tithes-v3-qr-caption {
-    font-size: clamp(10px, 0.78vw, 14px);
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    color: rgba(253, 230, 138, 0.8);
-    text-transform: uppercase;
-    margin-top: 0.625rem;
-}
-
-.tithes-v3-logo {
-    height: clamp(4.5rem, min(6.5vw, 10vh), 7.5rem);
+.tithes-v4-logo {
+    height: 5rem;
     width: auto;
     object-fit: contain;
     filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5)) brightness(1.05);
@@ -3762,31 +3830,61 @@ textarea {
     display: block;
 }
 
-.tithes-v3-church {
+@media (min-width: 768px) {
+    .tithes-v4-logo { height: 6rem; }
+}
+
+.tithes-v4-church {
     color: #e5e5e5;
-    font-size: clamp(0.95rem, 1.15vw, 1.35rem);
-    line-height: 1.4;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     font-weight: 500;
     letter-spacing: 0.025em;
     margin: 0;
 }
 
-.tithes-v3-footer {
+@media (min-width: 640px) {
+    .tithes-v4-church { font-size: 1rem; line-height: 1.5rem; }
+}
+
+.tithes-v4-footer {
     position: relative;
     z-index: 20;
-    padding-bottom: clamp(1rem, 2vh, 1.75rem);
+    padding-bottom: 1.75rem;
     padding-top: 0.5rem;
     text-align: center;
 }
 
-.tithes-v3-footer-text {
+.tithes-v4-footer-text {
     font-family: 'Cinzel', serif;
-    font-size: clamp(0.75rem, 0.9vw, 1rem);
-    line-height: 1.3;
+    font-size: 0.75rem;
+    line-height: 1rem;
     letter-spacing: 0.45em;
     color: #a3a3a3;
     font-weight: 500;
     text-transform: uppercase;
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
     margin: 0;
+}
+
+@media (min-width: 640px) {
+    .tithes-v4-footer-text { font-size: 0.875rem; line-height: 1.25rem; }
+}
+
+.tithes-v4-blackout-overlay {
+    position: absolute;
+    inset: 0;
+    background-color: #000000;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.tithes-v4-blackout-overlay.is-active {
+    opacity: 1;
+    pointer-events: auto;
 }

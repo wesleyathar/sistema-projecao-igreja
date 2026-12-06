@@ -30,7 +30,7 @@
     <!-- Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <link rel="stylesheet" href="style.css?v=4.5.6">
+    <link rel="stylesheet" href="style.css?v=4.5.7">
 </head>
 
 <body>
@@ -241,73 +241,90 @@
 
             </div>
         </div>
-        <!-- TITHES OVERLAY — Momento dos Dízimos e Ofertas (Layout Exato v3) -->
+        <!-- TITHES OVERLAY — Momento dos Dízimos e Ofertas (Tela Anterior Restaurada) -->
         <div id="media-tithes-container" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; z-index:100;">
             <!-- BEGIN: Ambient Background Layer -->
-            <div class="tithes-v3-bg" data-purpose="background-layer">
+            <div class="tithes-v4-bg" data-purpose="background-layer">
                 <!-- Halo dourado de profundidade -->
-                <div class="tithes-v3-halo"></div>
+                <div class="tithes-v4-halo"></div>
                 <!-- Canvas de Partículas Celestes -->
                 <canvas id="tithes-particles-canvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.95;" width="1280" height="1024"></canvas>
                 <!-- Linhas de projeção etéreas e sutis -->
-                <div class="tithes-v3-grid"></div>
+                <div class="tithes-v4-grid"></div>
             </div>
             <!-- END: Ambient Background Layer -->
 
             <!-- BEGIN: Minimalist Cross Silhouette -->
-            <div class="tithes-v3-cross-wrap" data-purpose="cross-silhouette">
-                <div class="tithes-v3-cross">
+            <div class="tithes-v4-cross-wrap" data-purpose="cross-silhouette">
+                <div class="tithes-v4-cross">
                     <!-- Glow do Cruzamento / Halo Solar -->
                     <div style="position:absolute;width:11rem;height:11rem;border-radius:9999px;background:linear-gradient(to right,rgba(251,191,36,0.2),rgba(254,240,138,0.2));filter:blur(40px);"></div>
                     <!-- Haste Vertical da Cruz -->
-                    <div style="position:relative;width:8px;height:92vh;background:linear-gradient(to bottom,transparent,#fde68a,transparent);box-shadow:rgba(245,158,11,0.95) 0px 0px 32px,rgba(16,185,129,0.7) 0px 0px 64px,rgba(212,175,55,0.45) 0px 0px 96px;">
+                    <div style="position:relative;width:6px;height:680px;background:linear-gradient(to bottom,transparent,#fde68a,transparent);box-shadow:rgba(245,158,11,0.95) 0px 0px 32px,rgba(16,185,129,0.7) 0px 0px 64px,rgba(212,175,55,0.45) 0px 0px 96px;">
                         <div style="position:absolute;inset:0;width:100%;height:100%;box-shadow:0 0 15px #f59e0b;"></div>
                     </div>
                     <!-- Haste Horizontal da Cruz -->
-                    <div style="position:absolute;height:8px;width:92vw;max-width:1360px;top:32%;background:linear-gradient(to right,transparent,#fde68a,transparent);box-shadow:rgba(245,158,11,0.95) 0px 0px 32px,rgba(16,185,129,0.7) 0px 0px 64px,rgba(212,175,55,0.45) 0px 0px 96px;"></div>
+                    <div style="position:absolute;height:6px;width:380px;top:210px;background:linear-gradient(to right,transparent,#fde68a,transparent);box-shadow:rgba(245,158,11,0.95) 0px 0px 32px,rgba(16,185,129,0.7) 0px 0px 64px,rgba(212,175,55,0.45) 0px 0px 96px;"></div>
                     <!-- Halo Circular Geométrico Fino Clássico -->
                     <div style="position:absolute;top:125px;width:170px;height:170px;border-radius:9999px;border:1px solid rgba(252,211,77,0.3);"></div>
                 </div>
             </div>
             <!-- END: Minimalist Cross Silhouette -->
 
+            <!-- BEGIN: Projection Top Status Bar -->
+            <header class="tithes-v4-header" data-purpose="top-projection-bar">
+                <!-- Identificador de Transmissão / Culto -->
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span style="display:flex;width:0.625rem;height:0.625rem;position:relative;">
+                        <span class="tithes-ping-dot" style="position:absolute;display:inline-flex;width:100%;height:100%;border-radius:9999px;background:#fbbf24;opacity:0.75;"></span>
+                        <span style="position:relative;display:inline-flex;border-radius:9999px;width:0.625rem;height:0.625rem;background:#f59e0b;"></span>
+                    </span>
+                    <span style="font-family:'Cinzel',serif;color:#d4d4d4;letter-spacing:0.1em;font-size:11px;font-weight:600;">CULTO AO VIVO &#8226; D&#205;ZIMOS E OFERTAS</span>
+                </div>
+                <!-- Controles discretos do operador de Projeção -->
+                <div style="display:flex;align-items:center;gap:1rem;">
+                    <div style="font-family:monospace;color:rgba(253,230,138,0.8);font-size:0.875rem;letter-spacing:0.1em;padding:0.125rem 0.5rem;border-radius:0.25rem;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);" id="live-clock">00:00:00</div>
+                    <button class="tithes-v4-fs-btn" id="fullscreen-btn" title="Alternar Tela Cheia (F11)" type="button">
+                        <svg style="width:1rem;height:1rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+                        </svg>
+                    </button>
+                    <button class="tithes-v4-blackout-btn" id="blackout-btn" title="Blackout / Apagar Telão (Tecla B)" type="button">
+                        BLACKOUT
+                    </button>
+                </div>
+            </header>
+            <!-- END: Projection Top Status Bar -->
+
             <!-- BEGIN: Main Projection Area -->
-            <main class="tithes-v3-main" data-purpose="projection-content">
+            <main class="tithes-v4-main" data-purpose="projection-content">
                 <!-- Top Section: Sacred Scripture Versicle -->
-                <div class="tithes-v3-scripture" data-purpose="biblical-scripture">
-                    <h1 class="tithes-v3-verse">
+                <div class="tithes-v4-scripture" data-purpose="biblical-scripture">
+                    <h1 class="tithes-v4-verse">
                         &#x201C;Honra ao Senhor com os teus bens e com as prim&#237;cias de toda a tua renda.&#x201D;
                     </h1>
-                    <p class="tithes-v3-ref">
+                    <p class="tithes-v4-ref">
                         PROV&#201;RBIOS 3:9
                     </p>
                 </div>
 
                 <!-- Center Card: PIX Information & Church Crest -->
-                <div class="tithes-v3-card" data-purpose="pix-container-card">
+                <div class="tithes-v4-card" data-purpose="pix-container-card">
                     <!-- Subtle top inner gold hairline -->
                     <div style="position:absolute;top:0;left:25%;right:25%;height:1px;background:linear-gradient(to right,transparent,rgba(251,191,36,0.6),transparent);"></div>
 
                     <!-- Badge / Tag: CHAVE PIX E-MAIL -->
                     <div style="display:inline-flex;align-items:center;justify-content:center;margin-bottom:1.5rem;">
-                        <div class="tithes-v3-badge">
+                        <div class="tithes-v4-badge">
                             CHAVE PIX E-MAIL
                         </div>
                     </div>
 
-                    <!-- Chave PIX Principal Monumental + QR Code -->
-                    <div class="tithes-v3-pix-row">
-                        <div class="tithes-v3-copy-trigger" id="pix-copy-trigger" title="Clique para copiar a chave PIX">
-                            <p class="tithes-v3-pix-key">igrejacanaa2021@gmail.com</p>
+                    <!-- Chave PIX Principal Monumental -->
+                    <div class="tithes-v4-pix-row">
+                        <div class="tithes-v4-copy-trigger" id="pix-copy-trigger" title="Clique para copiar a chave PIX">
+                            <p class="tithes-v4-pix-key">igrejacanaa2021@gmail.com</p>
                             <span id="copy-feedback" style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#fcd34d;opacity:0;transition:opacity 0.3s ease;display:block;margin-top:0.25rem;">Chave copiada com sucesso!</span>
-                        </div>
-                        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;">
-                            <div style="background-color:#ffffff;border-radius:0.75rem;padding:0.75rem;box-shadow:0 8px 30px rgba(0,0,0,0.4);border:1px solid rgba(252,211,77,0.3);">
-                                <div aria-label="QR Code PIX" class="tithes-v3-qr-box" id="pix-qrcode" title="00020126470014br.gov.bcb.pix0125igrejacanaa2021@gmail.com5204000053039865802BR5912IGREJA CANAA6008BRASILIA62070503***6304862F">
-                                    <img alt="QR Code PIX" src="data:image/png;base64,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" style="display:block;">
-                                </div>
-                            </div>
-                            <span class="tithes-v3-qr-caption">ESCANEIE COM O APP DO SEU BANCO</span>
                         </div>
                     </div>
 
@@ -319,24 +336,31 @@
                     <!-- Logotipo e Nome da Igreja -->
                     <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;" data-purpose="church-identity">
                         <div style="margin-bottom:0.75rem;position:relative;display:flex;align-items:center;justify-content:center;">
-                            <img alt="Logotipo Oficial da Igreja Evang&#233;lica Caminhando para Cana&#227;" class="tithes-v3-logo" src="logo_igreja_transparent.png">
+                            <img src="logo_igreja_transparent.png" alt="Logotipo Oficial da Igreja Evang&#233;lica Caminhando para Cana&#227;" class="tithes-v4-logo">
                         </div>
-                        <h2 class="tithes-v3-church">Igreja Evang&#233;lica Caminhando para Cana&#227;</h2>
+                        <h2 class="tithes-v4-church">Igreja Evang&#233;lica Caminhando para Cana&#227;</h2>
                     </div>
                 </div>
             </main>
             <!-- END: Main Projection Area -->
 
             <!-- BEGIN: Bottom Benediction Footer -->
-            <footer class="tithes-v3-footer" data-purpose="projection-footer">
-                <p class="tithes-v3-footer-text">
+            <footer class="tithes-v4-footer" data-purpose="projection-footer">
+                <p class="tithes-v4-footer-text">
                     DEUS ABEN&#199;OE SUA GENEROSIDADE
                 </p>
             </footer>
             <!-- END: Bottom Benediction Footer -->
+
+            <!-- BEGIN: Operator Blackout Layer -->
+            <div class="tithes-v4-blackout-overlay" id="blackout-overlay">
+                <span style="color:#404040;font-family:monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;border:1px solid #262626;padding:0.25rem 0.75rem;border-radius:0.25rem;">
+                    SINAL CORTADO (BLACKOUT ATIVO) &#8226; PRESSIONE 'B' PARA RESTAURAR
+                </span>
+            </div>
+            <!-- END: Operator Blackout Layer -->
         </div>
-    </div>
-    <!-- UNIFIED PANEL VIEW (v4.0) -->
+    </div>    <!-- UNIFIED PANEL VIEW (v4.0) -->
     <div id="unified-panel" style="display: none;" class="shell">
         
         <!-- SIDEBAR -->
@@ -1140,90 +1164,16 @@
     </script>
 
     <!-- =====================================================
-         TITHES SCREEN v3 — QR Code PIX + Copiar + Partículas
+         TITHES SCREEN v4 — Partículas + Relógio + Copiar + Blackout
          Roda apenas quando a tela de dizimos esta visivel
     ===================================================== -->
     <script>
     (function () {
         'use strict';
 
-        // 1. Gerador de Payload EMV BR Code (PIX Estático) padrão Banco Central
-        function formatEMV(id, value) {
-            var len = String(value.length).padStart(2, '0');
-            return id + len + value;
-        }
+        var tOverlay = document.getElementById('media-tithes-container');
 
-        function crc16CCITT(payload) {
-            var crc = 0xFFFF;
-            for (var i = 0; i < payload.length; i++) {
-                crc ^= payload.charCodeAt(i) << 8;
-                for (var j = 0; j < 8; j++) {
-                    if ((crc & 0x8000) !== 0) {
-                        crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
-                    } else {
-                        crc = (crc << 1) & 0xFFFF;
-                    }
-                }
-            }
-            return crc.toString(16).toUpperCase().padStart(4, '0');
-        }
-
-        function buildPixPayload(opts) {
-            var gui = formatEMV('00', 'br.gov.bcb.pix');
-            var keyField = formatEMV('01', opts.pixKey);
-            var merchantAccountInfo = formatEMV('26', gui + keyField);
-
-            var payloadWithoutCRC =
-                formatEMV('00', '01') +
-                merchantAccountInfo +
-                formatEMV('52', '0000') +
-                formatEMV('53', '986') +
-                formatEMV('58', 'BR') +
-                formatEMV('59', opts.merchantName.substring(0, 25)) +
-                formatEMV('60', opts.merchantCity.substring(0, 15)) +
-                formatEMV('62', formatEMV('05', opts.txid)) +
-                '6304';
-
-            return payloadWithoutCRC + crc16CCITT(payloadWithoutCRC);
-        }
-
-        var qrContainer = document.getElementById('pix-qrcode');
-        if (qrContainer && typeof QRCode !== 'undefined') {
-            var pixPayload = buildPixPayload({
-                pixKey: 'igrejacanaa2021@gmail.com',
-                merchantName: 'IGREJA CANAA',
-                merchantCity: 'BRASILIA',
-                txid: '***'
-            });
-            qrContainer.innerHTML = '';
-            new QRCode(qrContainer, {
-                text: pixPayload,
-                width: 512,
-                height: 512,
-                colorDark: '#000000',
-                colorLight: '#ffffff',
-                correctLevel: QRCode.CorrectLevel.M
-            });
-        }
-
-        // 2. Copiar PIX ao clicar com feedback visual
-        var pixTrigger = document.getElementById('pix-copy-trigger');
-        var feedback = document.getElementById('copy-feedback');
-        if (pixTrigger && feedback) {
-            pixTrigger.addEventListener('click', function () {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText('igrejacanaa2021@gmail.com').then(function () {
-                        feedback.style.opacity = '1';
-                        setTimeout(function () { feedback.style.opacity = '0'; }, 2500);
-                    }).catch(function () {
-                        feedback.textContent = 'igrejacanaa2021@gmail.com';
-                        feedback.style.opacity = '1';
-                    });
-                }
-            });
-        }
-
-        // 3. Partículas celestiais douradas no Canvas
+        // 1. Partículas celestiais douradas no Canvas
         var tCanvas = document.getElementById('tithes-particles-canvas');
         var tCtx    = tCanvas ? tCanvas.getContext('2d') : null;
         var tParticles = [];
@@ -1285,19 +1235,97 @@
             tFrame = requestAnimationFrame(tAnimLoop);
         }
 
+        // 2. Relógio Digital no Header
+        var tClockTimer = null;
+        function updateTithesHeaderClock() {
+            var clockElement = document.getElementById('live-clock');
+            if (!clockElement) return;
+            var now = new Date();
+            var hours = String(now.getHours()).padStart(2, '0');
+            var minutes = String(now.getMinutes()).padStart(2, '0');
+            var seconds = String(now.getSeconds()).padStart(2, '0');
+            clockElement.textContent = hours + ':' + minutes + ':' + seconds;
+        }
+
+        // 3. Copiar PIX ao clicar com feedback visual
+        var pixTrigger = document.getElementById('pix-copy-trigger');
+        var feedback = document.getElementById('copy-feedback');
+        if (pixTrigger && feedback) {
+            pixTrigger.addEventListener('click', function () {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText('igrejacanaa2021@gmail.com').then(function () {
+                        feedback.style.opacity = '1';
+                        setTimeout(function () { feedback.style.opacity = '0'; }, 2500);
+                    }).catch(function () {
+                        feedback.textContent = 'igrejacanaa2021@gmail.com';
+                        feedback.style.opacity = '1';
+                    });
+                }
+            });
+        }
+
+        // 4. Controle de Tela Cheia (Fullscreen)
+        var fullscreenBtn = document.getElementById('fullscreen-btn');
+        if (fullscreenBtn) {
+            fullscreenBtn.addEventListener('click', function () {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(function () {});
+                } else {
+                    document.exitFullscreen && document.exitFullscreen().catch(function () {});
+                }
+            });
+        }
+
+        // 5. Controle de Blackout local (Tecla 'B' apenas quando a tela de dízimos está visível)
+        var blackoutBtn = document.getElementById('blackout-btn');
+        var blackoutOverlay = document.getElementById('blackout-overlay');
+        var isTithesBlackout = false;
+
+        function toggleTithesBlackout() {
+            if (!blackoutOverlay || !blackoutBtn) return;
+            isTithesBlackout = !isTithesBlackout;
+            if (isTithesBlackout) {
+                blackoutOverlay.classList.add('is-active');
+                blackoutBtn.textContent = 'ATIVO';
+                blackoutBtn.classList.add('active-blackout');
+            } else {
+                blackoutOverlay.classList.remove('is-active');
+                blackoutBtn.textContent = 'BLACKOUT';
+                blackoutBtn.classList.remove('active-blackout');
+            }
+        }
+
+        if (blackoutBtn) {
+            blackoutBtn.addEventListener('click', toggleTithesBlackout);
+        }
+
+        window.addEventListener('keydown', function (e) {
+            if (!tOverlay || tOverlay.style.display === 'none' || tOverlay.style.display === '') return;
+            if (e.key === 'b' || e.key === 'B') {
+                toggleTithesBlackout();
+            }
+        });
+
         function startTithes() {
-            if (tRunning) return;
-            resizeTithesCanvas(); initEmbers();
-            tRunning = true; tAnimLoop();
+            if (!tRunning) {
+                resizeTithesCanvas();
+                initEmbers();
+                tRunning = true;
+                tAnimLoop();
+            }
+            updateTithesHeaderClock();
+            if (!tClockTimer) {
+                tClockTimer = setInterval(updateTithesHeaderClock, 1000);
+            }
         }
 
         function stopTithes() {
             tRunning = false;
             if (tFrame) { cancelAnimationFrame(tFrame); tFrame = null; }
             if (tCtx) tCtx.clearRect(0, 0, tcw, tch);
+            if (tClockTimer) { clearInterval(tClockTimer); tClockTimer = null; }
         }
 
-        var tOverlay = document.getElementById('media-tithes-container');
         if (tOverlay) {
             var tObs = new MutationObserver(function () {
                 var visible = tOverlay.style.display !== 'none' && tOverlay.style.display !== '';
@@ -1308,7 +1336,6 @@
         }
     })();
     </script>
-
         <!-- ============================================================
              CLOCK SCREEN v3 — Relógio Brasília + Regressiva 5M + Starfield/Cometas/Meteoros
              ============================================================ -->
