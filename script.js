@@ -72,6 +72,8 @@ function selectRole(selectedRole, startTab = 'tab-louvor') {
         
         switchPanelTab(startTab);
         renderControl();
+        renderBibleControl();
+        renderRecentBiblePassages();
         connectWS();
 
         // Generate QR Code for sharing (using simple API)
@@ -897,26 +899,20 @@ function playQuickRecentSong(title) {
 }
 
 function updateLiveStatusPill(state, isRestScreen) {
-    const statusText = document.getElementById('live-status-text');
-    const statusDot = document.getElementById('live-status-dot');
-    if (!statusText || !statusDot) return;
+    const statusTexts = document.querySelectorAll('.live-status-value');
+    const statusDots = document.querySelectorAll('.live-status-dot');
+    if (statusTexts.length === 0 || statusDots.length === 0) return;
 
-    statusDot.className = 'live-status-dot';
-    statusText.className = 'live-status-value';
+    let label = 'Aguardando projeção';
+    let stateClass = 'is-idle';
 
     if (isBlackout) {
-        statusText.textContent = 'Blackout Ativo';
-        statusDot.classList.add('is-error');
-        statusText.classList.add('is-error');
-        return;
-    }
-
-    if (isRestScreen) {
-        statusText.textContent = 'Tela de Descanso';
-        return;
-    }
-
-    if (state && state.media && state.media.type !== 'NONE') {
+        label = 'Blackout Ativo';
+        stateClass = 'is-error';
+    } else if (isRestScreen) {
+        label = 'Tela de Descanso';
+        stateClass = '';
+    } else if (state && state.media && state.media.type !== 'NONE') {
         const mediaLabels = {
             CLOCK: 'Relógio',
             TITHES: 'Dízimos e Ofertas',
@@ -924,20 +920,20 @@ function updateLiveStatusPill(state, isRestScreen) {
             IMAGE: 'Imagem',
             YOUTUBE: 'Vídeo'
         };
-        statusText.textContent = mediaLabels[state.media.type] || 'Mídia Ativa';
-        return;
+        label = mediaLabels[state.media.type] || 'Mídia Ativa';
+        stateClass = '';
+    } else if (currentSong && currentSong.titulo) {
+        label = currentSong.titulo;
+        stateClass = 'is-primary';
     }
 
-    if (currentSong && currentSong.titulo) {
-        statusText.textContent = currentSong.titulo;
-        statusDot.classList.add('is-primary');
-        statusText.classList.add('is-primary');
-        return;
-    }
-
-    statusText.textContent = 'Aguardando projeção';
-    statusDot.classList.add('is-idle');
-    statusText.classList.add('is-idle');
+    statusDots.forEach(dot => {
+        dot.className = 'live-status-dot' + (stateClass ? ' ' + stateClass : '');
+    });
+    statusTexts.forEach(txt => {
+        txt.className = 'live-status-value' + (stateClass ? ' ' + stateClass : '');
+        txt.textContent = label;
+    });
 }
 
 function loadSong() {
@@ -1408,16 +1404,117 @@ function populateBibleBooks() {
     document.getElementById('bible-chapter').value = 23;
 }
 
+function getRecentBiblePassages() {
+    try {
+        const stored = JSON.parse(localStorage.getItem('canaa_recent_bible') || '[]');
+        if (Array.isArray(stored) && stored.length > 0) return stored.slice(0, 5);
+    } catch (e) {}
+    return [
+        { book: 'Salmos', chapter: 23, verse: 1, label: 'Salmos 23:1' },
+        { book: 'João', chapter: 3, verse: 16, label: 'João 3:16' },
+        { book: 'Filipenses', chapter: 4, verse: 13, label: 'Filipenses 4:13' }
+    ];
+}
+
+function saveRecentBiblePassage(book, chapter, verse) {
+    if (!book || !chapter) return;
+    const validVerse = (!isNaN(verse) && verse >= 1) ? verse : null;
+    const label = validVerse ? `${book} ${chapter}:${validVerse}` : `${book} ${chapter}`;
+    try {
+        let list = getRecentBiblePassages().filter(p => p.label.toLowerCase() !== label.toLowerCase());
+        list.unshift({ book, chapter, verse: validVerse, label });
+        localStorage.setItem('canaa_recent_bible', JSON.stringify(list.slice(0, 5)));
+        renderRecentBiblePassages();
+    } catch (e) {}
+}
+
+function renderRecentBiblePassages() {
+    const container = document.getElementById('bible-recent-list');
+    const countEl = document.getElementById('bible-recent-count');
+    const passages = getRecentBiblePassages();
+    if (countEl) {
+        countEl.textContent = `${passages.length} ${passages.length === 1 ? 'salva' : 'salvas'}`;
+    }
+    if (!container) return;
+
+    container.innerHTML = '';
+    passages.forEach(item => {
+        const bookIdx = bibleBooks.indexOf(item.book);
+        const testament = (bookIdx !== -1 && bookIdx < 39) ? 'Antigo Testamento' : 'Novo Testamento';
+
+        const div = document.createElement('div');
+        div.className = 'setlist-item bible-recent-item';
+        div.innerHTML = `
+            <div class="setlist-info">
+                <div class="setlist-title"></div>
+                <div class="setlist-artist"></div>
+            </div>
+            <span class="material-symbols-outlined bible-recent-arrow">arrow_forward</span>
+        `;
+        div.querySelector('.setlist-title').textContent = item.label;
+        div.querySelector('.setlist-artist').textContent = testament;
+        div.onclick = () => loadQuickBible(item.book, item.chapter, item.verse);
+        container.appendChild(div);
+    });
+}
+
+function loadQuickBible(book, chapter, verse) {
+    const bookSelect = document.getElementById('bible-book');
+    const chInput = document.getElementById('bible-chapter');
+    const vsInput = document.getElementById('bible-verse');
+    if (bookSelect) bookSelect.value = book;
+    if (chInput) chInput.value = chapter;
+    if (vsInput) vsInput.value = verse || '';
+    loadBibleChapter();
+}
+
 function renderBibleControl() {
-    if (!currentSong) {
-        document.getElementById('active-bible-ref').textContent = "Nenhum capítulo";
-        document.getElementById('bible-verse-list').innerHTML = '';
+    const activeRefEl = document.getElementById('active-bible-ref');
+    const list = document.getElementById('bible-verse-list');
+    if (!list) return;
+
+    const isBibleActive = currentSong && currentSong.estrofes && currentSong.estrofes[0] && /^\d+\./.test(currentSong.estrofes[0]);
+
+    if (!isBibleActive) {
+        if (activeRefEl) activeRefEl.textContent = "Pré-visualização & Projeção";
+        list.innerHTML = '';
+
+        const emptyWrap = document.createElement('div');
+        emptyWrap.className = 'louvor-empty-state';
+        emptyWrap.innerHTML = `
+            <div class="louvor-empty-icon">
+                <span class="material-symbols-outlined">menu_book</span>
+            </div>
+            <h3 class="louvor-empty-title">Nenhum capítulo selecionado</h3>
+            <p class="louvor-empty-desc">
+                Escolha um livro e capítulo ao lado ou selecione uma passagem recente para projetar os versículos no telão.
+            </p>
+            <div class="louvor-recent-box">
+                <span class="louvor-recent-label">Atalhos rápidos</span>
+                <div class="louvor-recent-chips"></div>
+            </div>
+        `;
+
+        const shortcuts = [
+            { label: 'Salmos 91', book: 'Salmos', chapter: 91 },
+            { label: 'Romanos 8', book: 'Romanos', chapter: 8 },
+            { label: 'Provérbios 3', book: 'Provérbios', chapter: 3 }
+        ];
+        const chipsWrap = emptyWrap.querySelector('.louvor-recent-chips');
+        shortcuts.forEach(sc => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'louvor-recent-chip';
+            chip.textContent = sc.label;
+            chip.onclick = () => loadQuickBible(sc.book, sc.chapter);
+            chipsWrap.appendChild(chip);
+        });
+
+        list.appendChild(emptyWrap);
         return;
     }
 
-    document.getElementById('active-bible-ref').textContent = currentSong.titulo;
-
-    const list = document.getElementById('bible-verse-list');
+    if (activeRefEl) activeRefEl.textContent = currentSong.titulo;
     list.innerHTML = '';
 
     currentSong.estrofes.forEach((verse, index) => {
@@ -1429,9 +1526,7 @@ function renderBibleControl() {
         const match = verse.match(/^(\d+)\.\s*(.*)/s);
         if (match) {
             const numSpan = document.createElement('span');
-            numSpan.style.color = '#00a8ff';
-            numSpan.style.fontWeight = 'bold';
-            numSpan.style.marginRight = '8px';
+            numSpan.className = 'bible-verse-num';
             numSpan.textContent = match[1];
             div.appendChild(numSpan);
             div.appendChild(document.createTextNode(match[2].replace(/\n/g, ' ')));
@@ -1505,10 +1600,14 @@ function loadBibleChapter() {
         chapterData.forEach((text, i) => {
             const verseNum = i + 1;
             const div = document.createElement('div');
-            div.className = 'verse-card';
-            div.innerHTML = `<strong>${verseNum}</strong> ${text}`;
+            div.className = 'verse-item';
+            const numSpan = document.createElement('span');
+            numSpan.className = 'bible-verse-num';
+            numSpan.textContent = verseNum;
+            div.appendChild(numSpan);
+            div.appendChild(document.createTextNode(text));
             div.onclick = () => {
-                document.querySelectorAll('.verse-card').forEach(c => c.classList.remove('active'));
+                verseList.querySelectorAll('.verse-item').forEach(c => c.classList.remove('active'));
                 div.classList.add('active');
                 setVerse(i);
             };
@@ -1518,6 +1617,7 @@ function loadBibleChapter() {
         // Check if user requested a specific verse
         const verseInput = document.getElementById('bible-verse');
         const targetVerse = parseInt(verseInput.value);
+        saveRecentBiblePassage(bookName, chapter, targetVerse);
 
         if (!isNaN(targetVerse) && targetVerse >= 1 && targetVerse <= chapterData.length) {
             setTimeout(() => {

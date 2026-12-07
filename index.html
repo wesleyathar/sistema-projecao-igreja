@@ -30,7 +30,7 @@
     <!-- Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <link rel="stylesheet" href="style.css?v=4.6.1">
+    <link rel="stylesheet" href="style.css?v=4.6.2">
 </head>
 
 <body>
@@ -521,64 +521,101 @@
 
             <!-- BÍBLIA TAB -->
             <div id="tab-biblia" class="panel-tab" style="display: none;">
-                <!-- Top Bar -->
-                <div class="top-bar">
-                    <div>
-                        <div class="page-heading">📖 Bíblia Sagrada</div>
-                        <div class="page-sub" id="active-bible-ref">Nenhum capítulo</div>
+                <!-- TopNavBar -->
+                <header class="top-bar">
+                    <div class="top-bar-left">
+                        <h1 class="page-heading">Bíblia Sagrada</h1>
+                        <div class="live-status-pill">
+                            <span class="live-status-dot is-idle bible-live-status-dot"></span>
+                            <span class="live-status-prefix">No Telão Agora:</span>
+                            <span class="live-status-value is-idle bible-live-status-text">Aguardando projeção</span>
+                        </div>
                     </div>
                     <div class="top-actions">
-                        <button class="btn-top danger" onclick="clearSong()">🛑 <span class="action-label">Parar</span></button>
-                        <button class="btn-top danger blackout-btn" onclick="toggleBlackout()">🚫 <span class="action-label">Blackout</span></button>
-                        <button class="btn-top success rest-btn" onclick="toggleRestScreen()">☕ <span class="action-label">Descanso</span></button>
-                        <button class="btn-top primary" onclick="loadBibleChapter()">☁️ Carregar Capítulo</button>
+                        <button type="button" class="btn-top stop-btn" onclick="clearSong()">
+                            <span class="material-symbols-outlined">stop_circle</span>
+                            <span class="action-label">Parar</span>
+                        </button>
+                        <button type="button" class="btn-top danger blackout-btn" onclick="toggleBlackout()">
+                            <span class="material-symbols-outlined">visibility_off</span>
+                            <span class="action-label">Blackout</span>
+                        </button>
+                        <button type="button" class="btn-top success rest-btn" onclick="toggleRestScreen()">
+                            <span class="material-symbols-outlined">nights_stay</span>
+                            <span class="action-label">Descanso</span>
+                        </button>
                     </div>
-                </div>
+                </header>
 
                 <!-- Content Columns -->
                 <div class="content-columns">
-                    
-                    <!-- Left Column -->
-                    <div class="col-left">
-                        
-                        <!-- Search Card -->
-                        <div class="card">
-                            <div class="card-title">🔍 Buscar Passagem</div>
-                            <select id="bible-book" class="search-inp" style="margin-bottom: 10px;">
-                                <!-- Populated by JS -->
-                            </select>
-                            <div style="display:flex; gap:10px;">
-                                <input type="number" id="bible-chapter" class="search-inp" placeholder="Cap." min="1" value="1" style="flex:1;">
-                                <input type="number" id="bible-verse" class="search-inp" placeholder="Vers." min="1" style="flex:1;">
-                            </div>
-                        </div>
 
-                        <!-- Nav Card -->
-                        <div class="card">
-                            <div class="card-title">⬆⬇ Navegação</div>
-                            <div class="nav-grid">
-                                <button class="nav-btn-large" onclick="prevVerse()"><span class="icon">⬆</span> Anterior</button>
-                                <button class="nav-btn-large" onclick="nextVerse()"><span class="icon">⬇</span> Próxima</button>
+                    <!-- Left Column (~340px) -->
+                    <div class="col-left">
+
+                        <!-- Card a) Buscar Passagem -->
+                        <section class="card">
+                            <div class="card-title-flex">
+                                <span>Buscar Passagem</span>
+                                <span class="card-subtitle-tag">Bíblia</span>
                             </div>
-                        </div>
+                            <div class="bible-search-fields">
+                                <select id="bible-book" class="search-inp">
+                                    <!-- Populated by JS -->
+                                </select>
+                                <div class="bible-inputs-grid">
+                                    <input type="number" id="bible-chapter" class="search-inp" placeholder="Cap. (ex: 23)" min="1" value="23">
+                                    <input type="number" id="bible-verse" class="search-inp" placeholder="Vers." min="1">
+                                </div>
+                                <button type="button" class="btn-bible-load" onclick="loadBibleChapter()">
+                                    <span class="material-symbols-outlined" style="font-size: 20px;">menu_book</span>
+                                    <span>Carregar Capítulo</span>
+                                </button>
+                            </div>
+                        </section>
+
+                        <!-- Card b) Navegação -->
+                        <section class="card">
+                            <h2 class="card-title">Navegação</h2>
+                            <div class="nav-grid">
+                                <button type="button" class="nav-btn-large" onclick="prevVerse()">
+                                    <span class="nav-key-badge">←</span>
+                                    <span>Anterior</span>
+                                </button>
+                                <button type="button" class="nav-btn-large nav-btn-next" onclick="nextVerse()">
+                                    <span>Próxima</span>
+                                    <span class="nav-key-badge">→</span>
+                                </button>
+                            </div>
+                        </section>
+
+                        <!-- Card c) Passagens Recentes -->
+                        <section class="card setlist-card">
+                            <div class="card-title-flex">
+                                <span>Passagens Recentes</span>
+                                <span class="setlist-count-pill" id="bible-recent-count">3 salvas</span>
+                            </div>
+                            <div id="bible-recent-list" class="setlist-list-box">
+                                <!-- Rendered dynamically by script.js -->
+                            </div>
+                        </section>
 
                     </div>
 
-                    <!-- Right Column -->
+                    <!-- Right Column (Versículos) -->
                     <div class="col-right">
-                        
-                        <!-- Verse List -->
-                        <div class="card flex-card">
-                            <div class="card-title">📜 Versículos</div>
-                            <div id="bible-verse-list" class="verse-list-modern flex-scroll">
-                                <!-- Verses injected by JS -->
+                        <section class="card flex-card">
+                            <div class="card-title-flex">
+                                <h2 class="estrofes-heading">Versículos</h2>
+                                <span id="active-bible-ref" class="card-subtitle-tag">Pré-visualização &amp; Projeção</span>
                             </div>
-                        </div>
-
+                            <div id="bible-verse-list" class="verse-list-modern flex-scroll">
+                                <!-- Verses or empty state injected by renderBibleControl() -->
+                            </div>
+                        </section>
                     </div>
                 </div>
             </div>
-
 
             <!-- MÍDIA TAB -->
             <div id="tab-midia" class="panel-tab" style="display: none;">

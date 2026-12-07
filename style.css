@@ -2718,6 +2718,65 @@ textarea {
     background: rgba(147, 0, 10, 0.25);
 }
 
+/* Bible Tab Controls */
+.bible-search-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.bible-inputs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.625rem;
+}
+
+.btn-bible-load {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1rem;
+    border-radius: 0.5rem;
+    background: #f59e0b;
+    color: #00422b;
+    border: none;
+    font-family: 'Manrope', sans-serif;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-bible-load:hover {
+    background: #d97706;
+}
+
+.btn-bible-load:active {
+    transform: scale(0.95);
+}
+
+.bible-recent-item .bible-recent-arrow {
+    font-size: 18px;
+    color: #bbcabf;
+    transition: color 0.2s, transform 0.2s;
+    flex-shrink: 0;
+}
+
+.bible-recent-item:hover .bible-recent-arrow {
+    color: #4edea3;
+    transform: translateX(2px);
+}
+
+.bible-verse-num {
+    color: #f2bf41;
+    font-weight: 700;
+    margin-right: 8px;
+}
+
 /* Verse List & Empty State */
 .shell .verse-item {
     background: rgba(25, 28, 33, 0.75);
