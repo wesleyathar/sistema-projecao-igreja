@@ -656,10 +656,33 @@ function populateSongSelect() {
     filteredSongs = [...songs];
 }
 
+function normalizeSearchText(str) {
+    return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
+function addSongToSetlist(song) {
+    if (!song || !song.titulo) return false;
+    const exists = setlist.some(s => s.titulo.toLowerCase() === song.titulo.toLowerCase());
+    if (exists) {
+        return false;
+    }
+    setlist.push({
+        titulo: song.titulo,
+        artista: song.artista || 'Biblioteca',
+        estrofes: song.estrofes
+    });
+    saveSetlist();
+    return true;
+}
+
 function filterSongs() {
     const searchInput = document.getElementById('song-search');
     const resultsContainer = document.getElementById('search-results');
-    const query = searchInput.value.toLowerCase().trim();
+    const query = normalizeSearchText(searchInput.value);
 
     if (!query) {
         resultsContainer.style.display = 'none';
@@ -668,8 +691,9 @@ function filterSongs() {
     }
 
     filteredSongs = songs.filter(song =>
-        song.titulo.toLowerCase().includes(query) ||
-        (song.estrofes && song.estrofes.some(verse => verse.toLowerCase().includes(query)))
+        normalizeSearchText(song.titulo).includes(query) ||
+        normalizeSearchText(song.artista).includes(query) ||
+        (song.estrofes && song.estrofes.some(verse => normalizeSearchText(verse).includes(query)))
     );
 
     // Update results list
@@ -678,19 +702,53 @@ function filterSongs() {
     if (filteredSongs.length > 0) {
         filteredSongs.forEach((song) => {
             const originalIndex = songs.indexOf(song);
+            const inSetlist = setlist.some(s => s.titulo.toLowerCase() === song.titulo.toLowerCase());
+
             const div = document.createElement('div');
             div.className = 'search-result-item';
-            div.textContent = song.titulo;
-            div.onclick = () => {
+
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'search-result-main';
+
+            const titleSpan = document.createElement('span');
+            titleSpan.className = 'search-result-title';
+            titleSpan.textContent = song.titulo;
+            infoDiv.appendChild(titleSpan);
+
+            if (song.artista) {
+                const artistSpan = document.createElement('span');
+                artistSpan.className = 'search-result-artist';
+                artistSpan.textContent = song.artista;
+                infoDiv.appendChild(artistSpan);
+            }
+
+            infoDiv.onclick = () => {
                 selectSong(originalIndex);
                 resultsContainer.style.display = 'none';
                 searchInput.value = ''; // Clear search
             };
+
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button';
+            addBtn.className = `btn-search-add-setlist${inSetlist ? ' added' : ''}`;
+            addBtn.textContent = inSetlist ? '✓ Na Setlist' : '+ Setlist';
+            addBtn.title = inSetlist ? 'Já está na Setlist' : 'Adicionar à Setlist do Culto';
+            addBtn.onclick = (e) => {
+                e.stopPropagation();
+                if (addSongToSetlist(song)) {
+                    addBtn.classList.add('added');
+                    addBtn.textContent = '✓ Na Setlist';
+                    addBtn.title = 'Já está na Setlist';
+                }
+            };
+
+            div.appendChild(infoDiv);
+            div.appendChild(addBtn);
             resultsContainer.appendChild(div);
         });
         resultsContainer.style.display = 'block';
     } else {
-        resultsContainer.innerHTML = '<div class="search-result-item">Nenhuma música encontrada</div>';
+        resultsContainer.innerHTML = '<div class="search-result-item search-result-empty">Nenhuma música encontrada</div>';
         resultsContainer.style.display = 'block';
     }
 
@@ -1941,42 +1999,45 @@ function playSetlistSong(index) {
 
 function addToSetlistCurrent() {
     const select = document.getElementById('song-select');
-    if (!select || select.selectedIndex === -1) {
-        alert('Selecione uma música da lista para adicionar!');
+    const val = select ? select.value : '';
+    let songToAdd = null;
+
+    if (val !== '') {
+        const index = parseInt(val, 10);
+        if (!isNaN(index) && index >= 0 && index < songs.length) {
+            songToAdd = songs[index];
+        }
+    }
+
+    // Fallback: if nothing selected in dropdown, use currentSong or single/first filtered search result
+    if (!songToAdd) {
+        const searchInput = document.getElementById('song-search');
+        if (searchInput && searchInput.value.trim().length > 0 && filteredSongs.length > 0) {
+            songToAdd = filteredSongs[0];
+        } else if (currentSong) {
+            songToAdd = currentSong;
+        }
+    }
+
+    if (!songToAdd) {
+        alert('Pesquise e selecione uma música primeiro, ou clique em "+ Setlist" ao lado do resultado da busca!');
         return;
     }
-    
-    const val = select.value;
-    if (val === "") {
-        alert('Selecione uma música válida!');
-        return;
-    }
-    
-    const index = parseInt(val);
-    if (isNaN(index) || index < 0 || index >= songs.length) return;
-    
-    const song = songs[index];
-    
-    // Check if already in setlist
-    const exists = setlist.some(s => s.titulo.toLowerCase() === song.titulo.toLowerCase());
-    if (exists) {
+
+    const added = addSongToSetlist(songToAdd);
+    if (!added) {
         alert('Esta música já está na setlist!');
-        return;
     }
-    
-    setlist.push({
-        titulo: song.titulo,
-        artista: 'Biblioteca',
-        estrofes: song.estrofes
-    });
-    
-    saveSetlist();
 }
 
 function removeFromSetlist(index) {
     if (index < 0 || index >= setlist.length) return;
     setlist.splice(index, 1);
     saveSetlist();
+    const resultsContainer = document.getElementById('search-results');
+    if (resultsContainer && resultsContainer.style.display === 'block') {
+        filterSongs();
+    }
 }
 
 function saveNewSongToSetlist() {

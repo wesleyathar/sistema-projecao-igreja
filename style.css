@@ -2392,16 +2392,87 @@ textarea {
 }
 
 .shell .search-result-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.625rem;
     color: #bbcabf;
     border-bottom: 1px solid rgba(60, 74, 66, 0.25);
     font-family: 'Manrope', sans-serif;
-    font-size: 14px;
-    padding: 0.75rem 1rem;
+    font-size: 13px;
+    padding: 0.55rem 0.75rem;
+    cursor: default;
 }
 
 .shell .search-result-item:hover {
     background: #282a30;
+}
+
+.search-result-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    padding: 0.15rem 0;
+}
+
+.search-result-title {
+    color: #e1e2ea;
+    font-weight: 600;
+    font-size: 13.5px;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.search-result-main:hover .search-result-title {
     color: #f2bf41;
+}
+
+.search-result-artist {
+    color: #86948a;
+    font-size: 11px;
+    line-height: 1.2;
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.btn-search-add-setlist {
+    flex-shrink: 0;
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.45rem;
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #f59e0b;
+    font-family: 'Manrope', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+
+.btn-search-add-setlist:hover {
+    background: #f59e0b;
+    color: #251a00;
+}
+
+.btn-search-add-setlist.added {
+    background: rgba(78, 222, 163, 0.15);
+    border-color: rgba(78, 222, 163, 0.4);
+    color: #4edea3;
+    cursor: default;
+}
+
+.search-result-empty {
+    color: #86948a;
+    justify-content: center;
+    padding: 0.875rem;
 }
 
 .btn-add-song-mini {
