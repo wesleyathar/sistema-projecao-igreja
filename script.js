@@ -76,13 +76,8 @@ function selectRole(selectedRole, startTab = 'tab-louvor') {
         renderRecentBiblePassages();
         connectWS();
 
-        // Generate QR Code for sharing (using simple API)
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(window.location.href.split('#')[0] + '#panel')}`;
-        const img = document.getElementById('qr-code');
-        if(img) {
-            img.src = qrUrl;
-            img.style.display = 'inline-block';
-        }
+        // Generate QR Code & initialize QR/Terminals panel
+        initQrTerminalsPanel();
     }
 }
 
@@ -106,7 +101,10 @@ function switchPanelTab(tabId) {
         activeBtn = document.getElementById('btn-tab-gravador');
         loadAudioInputDevices();
     }
-    if(tabId === 'tab-qr') activeBtn = document.getElementById('btn-tab-qr');
+    if(tabId === 'tab-qr') {
+        activeBtn = document.getElementById('btn-tab-qr');
+        initQrTerminalsPanel();
+    }
     
     if (activeBtn) activeBtn.classList.add('active');
 }
@@ -3365,3 +3363,219 @@ document.addEventListener('keydown', (e) => {
         prevVerse();
     }
 });
+
+// =====================================================
+// QR / TERMINAIS & CONEXÕES (Stitch v2)
+// =====================================================
+const QR_NETWORK_STORAGE_KEY = 'canaa_qr_network_settings';
+let qrSessionStartedAt = Date.now();
+let qrDisconnectedDevices = new Set();
+
+function getQrUrls() {
+    const baseUrl = window.location.href.split('#')[0];
+    return {
+        panelUrl: `${baseUrl}#panel`,
+        displayUrl: `${baseUrl}#display`
+    };
+}
+
+function initQrTerminalsPanel() {
+    const { panelUrl, displayUrl } = getQrUrls();
+
+    const panelUrlEl = document.getElementById('qr-panel-url');
+    const displayUrlEl = document.getElementById('qr-display-url');
+    const panelOpenEl = document.getElementById('qr-panel-open');
+    const displayOpenEl = document.getElementById('qr-display-open');
+    const qrImg = document.getElementById('qr-code');
+
+    if (panelUrlEl) panelUrlEl.textContent = panelUrl;
+    if (displayUrlEl) displayUrlEl.textContent = displayUrl;
+    if (panelOpenEl) panelOpenEl.href = panelUrl;
+    if (displayOpenEl) displayOpenEl.href = displayUrl;
+
+    if (qrImg) {
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(panelUrl)}`;
+        qrImg.style.display = 'block';
+    }
+
+    loadQrNetworkSettings();
+    renderQrTerminals();
+}
+
+function formatQrElapsed(ms) {
+    const totalMinutes = Math.max(0, Math.floor(ms / 60000));
+    if (totalMinutes < 1) return 'Conectado agora';
+    const hours = Math.floor(totalMinutes / 60);
+    const mins = totalMinutes % 60;
+    if (hours > 0) return `Conectado há ${hours}h ${mins}m`;
+    return `Conectado há ${mins}m`;
+}
+
+function renderQrTerminals() {
+    const listEl = document.getElementById('qr-terminals-list');
+    const countEl = document.getElementById('qr-terminals-count');
+    const displayBadgeEl = document.getElementById('qr-display-badge');
+    if (!listEl) return;
+
+    const isWsOpen = typeof ws !== 'undefined' && ws && ws.readyState === WebSocket.OPEN;
+    const hostLabel = window.location.host || 'localhost:3000';
+    const elapsedText = formatQrElapsed(Date.now() - qrSessionStartedAt);
+
+    if (displayBadgeEl) {
+        displayBadgeEl.textContent = isWsOpen ? 'Ativo em Tela Cheia' : 'Aguardando Conexão';
+    }
+
+    const devices = [
+        {
+            id: 'display-main',
+            icon: 'tv',
+            name: 'Telão Principal (Saída / Navegador)',
+            meta: `${hostLabel} • ${elapsedText}`,
+            online: isWsOpen,
+            actionType: 'identify'
+        },
+        {
+            id: 'panel-local',
+            icon: 'computer',
+            name: 'Painel de Controle (Este Dispositivo)',
+            meta: `${hostLabel} • ${elapsedText}`,
+            online: isWsOpen && !qrDisconnectedDevices.has('panel-local'),
+            actionType: 'disconnect'
+        }
+    ];
+
+    const activeCount = devices.filter(d => d.online).length;
+    if (countEl) {
+        countEl.textContent = `(${activeCount} ${activeCount === 1 ? 'ativo' : 'ativos'})`;
+    }
+
+    listEl.innerHTML = devices.map(device => {
+        const isOffline = !device.online;
+        const statusText = isOffline ? 'Offline' : 'Online';
+        const btnHtml = device.actionType === 'identify'
+            ? `<button type="button" class="qr-v2-device-btn" onclick="identifyQrDevice(this)">Identificar</button>`
+            : `<button type="button" class="qr-v2-device-btn is-danger" ${isOffline ? 'disabled' : ''} onclick="disconnectQrDevice('${device.id}', this)">${isOffline ? 'Desconectado' : 'Desconectar'}</button>`;
+
+        return `
+            <div class="qr-v2-device-row ${isOffline ? 'is-disconnected' : ''}" data-device-id="${device.id}">
+                <div class="qr-v2-device-left">
+                    <div class="qr-v2-device-icon">
+                        <span class="material-symbols-outlined">${device.icon}</span>
+                    </div>
+                    <div class="qr-v2-device-info">
+                        <div class="qr-v2-device-top">
+                            <span class="qr-v2-device-name">${device.name}</span>
+                            <span class="qr-v2-device-status ${isOffline ? 'is-offline' : ''}">${statusText}</span>
+                        </div>
+                        <span class="qr-v2-device-meta">${device.meta}</span>
+                    </div>
+                </div>
+                ${btnHtml}
+            </div>
+        `;
+    }).join('');
+}
+
+function copyQrLink(kind, btn) {
+    const { panelUrl, displayUrl } = getQrUrls();
+    const url = kind === 'display' ? displayUrl : panelUrl;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => fallbackCopyText(url));
+    } else {
+        fallbackCopyText(url);
+    }
+
+    const label = btn ? btn.querySelector('span:last-child') : null;
+    if (label) {
+        const original = label.textContent;
+        label.textContent = 'Copiado!';
+        setTimeout(() => {
+            label.textContent = original;
+        }, 1800);
+    }
+}
+
+function fallbackCopyText(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+}
+
+function identifyQrDevice(btn) {
+    if (!btn) return;
+    const original = btn.textContent;
+    btn.textContent = 'Sinal Enviado';
+    setTimeout(() => {
+        btn.textContent = original;
+    }, 1800);
+}
+
+function disconnectQrDevice(deviceId, btn) {
+    qrDisconnectedDevices.add(deviceId);
+    if (btn) {
+        btn.textContent = 'Desconectado';
+        btn.disabled = true;
+    }
+    renderQrTerminals();
+}
+
+function loadQrNetworkSettings() {
+    try {
+        const raw = localStorage.getItem(QR_NETWORK_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        const allowMultiEl = document.getElementById('qr-allow-multi');
+        const requirePinEl = document.getElementById('qr-require-pin');
+        const pinInputEl = document.getElementById('qr-access-pin');
+
+        if (allowMultiEl && typeof parsed.allowMulti === 'boolean') allowMultiEl.checked = parsed.allowMulti;
+        if (requirePinEl && typeof parsed.requirePin === 'boolean') requirePinEl.checked = parsed.requirePin;
+        if (pinInputEl && typeof parsed.pin === 'string') pinInputEl.value = parsed.pin;
+        if (pinInputEl && requirePinEl) pinInputEl.disabled = !requirePinEl.checked;
+    } catch (e) {
+        console.warn('[QR] Erro ao carregar configurações de rede:', e);
+    }
+}
+
+function saveQrNetworkSettings() {
+    const allowMultiEl = document.getElementById('qr-allow-multi');
+    const requirePinEl = document.getElementById('qr-require-pin');
+    const pinInputEl = document.getElementById('qr-access-pin');
+
+    if (pinInputEl && requirePinEl) {
+        pinInputEl.disabled = !requirePinEl.checked;
+    }
+
+    try {
+        const payload = {
+            allowMulti: allowMultiEl ? allowMultiEl.checked : true,
+            requirePin: requirePinEl ? requirePinEl.checked : true,
+            pin: pinInputEl ? pinInputEl.value.trim() : '2026'
+        };
+        localStorage.setItem(QR_NETWORK_STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {
+        console.warn('[QR] Erro ao salvar configurações de rede:', e);
+    }
+}
+
+function refreshQrNetwork(btn) {
+    const icon = btn ? btn.querySelector('.material-symbols-outlined') : null;
+    if (icon) icon.classList.add('qr-v2-spin');
+    qrDisconnectedDevices.clear();
+
+    if ((!ws || ws.readyState !== WebSocket.OPEN) && typeof connectWS === 'function') {
+        connectWS();
+    }
+    initQrTerminalsPanel();
+
+    setTimeout(() => {
+        if (icon) icon.classList.remove('qr-v2-spin');
+        renderQrTerminals();
+    }, 900);
+}

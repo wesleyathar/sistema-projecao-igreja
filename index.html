@@ -30,7 +30,7 @@
     <!-- Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <link rel="stylesheet" href="style.css?v=4.6.4">
+    <link rel="stylesheet" href="style.css?v=4.6.5">
 </head>
 
 <body>
@@ -1112,26 +1112,167 @@
             </div>
             <!-- QR TAB -->
             <div id="tab-qr" class="panel-tab" style="display: none;">
-                <div class="top-bar">
+                <!-- TopNavBar -->
+                <header class="top-bar">
                     <div>
-                        <div class="page-heading">📱 Sistema / Terminais</div>
-                        <div class="page-sub">Conecte outros dispositivos à rede</div>
+                        <h1 class="page-heading">QR / Terminais &amp; Conexões</h1>
+                        <div class="page-sub">Acesso remoto, telão e dispositivos conectados</div>
                     </div>
-                </div>
+                    <div class="live-status-pill">
+                        <span class="live-status-dot is-idle"></span>
+                        <span class="live-status-prefix">No Telão Agora:</span>
+                        <span class="live-status-value is-idle">Aguardando projeção</span>
+                    </div>
+                    <div class="top-actions">
+                        <button type="button" class="btn-top stop-btn" onclick="clearSong()">
+                            <span class="material-symbols-outlined">stop_circle</span>
+                            <span class="action-label">Parar</span>
+                        </button>
+                        <button type="button" class="btn-top danger blackout-btn" onclick="toggleBlackout()">
+                            <span class="material-symbols-outlined">visibility_off</span>
+                            <span class="action-label">Blackout</span>
+                        </button>
+                        <button type="button" class="btn-top success rest-btn" onclick="toggleRestScreen()">
+                            <span class="material-symbols-outlined">nights_stay</span>
+                            <span class="action-label">Descanso</span>
+                        </button>
+                    </div>
+                </header>
 
-                <div class="content-columns" style="align-items: center; justify-content: center; height: 100%;">
-                    <div class="card" style="text-align: center; padding: 40px; max-width: 400px; margin: 0 auto;">
-                        <h2 style="color: white; margin-bottom: 20px;">QR Code de Acesso</h2>
-                        <div class="qr-container" style="background: white; padding: 20px; border-radius: 12px; display: inline-block; margin-bottom: 20px;">
-                            <img id="qr-code" alt="QR Code" style="width: 200px; height: 200px; display:block;">
-                        </div>
-                        <p style="color: #8b96a5; font-size: 14px;">
-                            Escaneie este código com outro celular ou tablet para acessar o painel de controle ou apenas visualizar como tela de retorno.
-                        </p>
+                <!-- Main Content Grid -->
+                <div class="qr-v2-scroll">
+                    <div class="qr-v2-grid">
+                        <!-- Left Column: Acesso Rápido via QR Code -->
+                        <section class="qr-v2-col-left">
+                            <div class="qr-v2-section-head">
+                                <h2 class="qr-v2-section-title">Acesso Rápido via QR Code</h2>
+                            </div>
+
+                            <!-- Card 1: Controle Remoto -->
+                            <div class="qr-v2-card">
+                                <div class="qr-v2-card-head">
+                                    <div>
+                                        <h3 class="qr-v2-card-title">Controle Remoto (Celular / Tablet)</h3>
+                                        <p class="qr-v2-card-sub">Aponte a câmera para operar o culto pelo celular</p>
+                                    </div>
+                                    <span class="material-symbols-outlined qr-v2-accent-icon">smartphone</span>
+                                </div>
+
+                                <!-- Centered QR Code on Light Surface -->
+                                <div class="qr-v2-code-wrap">
+                                    <div class="qr-v2-code-box">
+                                        <img id="qr-code" alt="QR Code Controle Remoto" class="qr-v2-code-img">
+                                    </div>
+                                </div>
+
+                                <!-- URL & Actions -->
+                                <div class="qr-v2-url-stack">
+                                    <div class="qr-v2-url-box">
+                                        <code id="qr-panel-url" class="qr-v2-url-text">http://localhost:3000/#panel</code>
+                                    </div>
+                                    <div class="qr-v2-btn-grid">
+                                        <button type="button" class="qr-v2-btn-secondary" onclick="copyQrLink('panel', this)">
+                                            <span class="material-symbols-outlined">content_copy</span>
+                                            <span>Copiar Link</span>
+                                        </button>
+                                        <a id="qr-panel-open" class="qr-v2-btn-primary" href="#panel" target="_blank" rel="noopener">
+                                            <span class="material-symbols-outlined">open_in_new</span>
+                                            <span>Abrir em Nova Aba</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Card 2: Telão de Projeção -->
+                            <div class="qr-v2-card">
+                                <div class="qr-v2-card-head">
+                                    <div>
+                                        <h3 class="qr-v2-card-title">Telão de Projeção (Saída Principal)</h3>
+                                        <p class="qr-v2-card-sub">URL dedicada para o projetor ou painel de LED</p>
+                                    </div>
+                                    <span id="qr-display-badge" class="qr-v2-badge">Ativo em Tela Cheia</span>
+                                </div>
+
+                                <div class="qr-v2-url-stack">
+                                    <div class="qr-v2-url-box">
+                                        <code id="qr-display-url" class="qr-v2-url-text">http://localhost:3000/#display</code>
+                                    </div>
+                                    <div class="qr-v2-btn-grid">
+                                        <button type="button" class="qr-v2-btn-secondary" onclick="copyQrLink('display', this)">
+                                            <span class="material-symbols-outlined">content_copy</span>
+                                            <span>Copiar Link</span>
+                                        </button>
+                                        <a id="qr-display-open" class="qr-v2-btn-primary" href="#display" target="_blank" rel="noopener">
+                                            <span class="material-symbols-outlined">cast_connected</span>
+                                            <span>Abrir Telão</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Right Column: Terminais Conectados & Configurações de Rede -->
+                        <section class="qr-v2-col-right">
+                            <div class="qr-v2-section-head">
+                                <h2 class="qr-v2-section-title">Terminais Conectados <span id="qr-terminals-count" class="qr-v2-count-highlight">(1 ativo)</span></h2>
+                                <span id="qr-realtime-label" class="qr-v2-meta-label">Atualização em tempo real</span>
+                            </div>
+
+                            <!-- Connected Devices List -->
+                            <div id="qr-terminals-list" class="qr-v2-card qr-v2-devices-card">
+                                <!-- Rendered dynamically by renderQrTerminals() -->
+                            </div>
+
+                            <!-- Network Settings Card -->
+                            <div class="qr-v2-card">
+                                <div class="qr-v2-card-head">
+                                    <h3 class="qr-v2-card-title">Configurações de Rede</h3>
+                                    <span class="material-symbols-outlined qr-v2-accent-icon">wifi_tethering</span>
+                                </div>
+
+                                <div class="qr-v2-settings-list">
+                                    <!-- Toggle 1 -->
+                                    <label class="qr-v2-setting-row">
+                                        <div class="qr-v2-setting-info">
+                                            <span class="qr-v2-setting-title">Permitir controle por múltiplos dispositivos</span>
+                                            <span class="qr-v2-setting-desc">Vários operadores podem enviar comandos simultaneamente</span>
+                                        </div>
+                                        <span class="qr-v2-switch">
+                                            <input id="qr-allow-multi" type="checkbox" checked onchange="saveQrNetworkSettings()">
+                                            <span class="qr-v2-switch-track"></span>
+                                        </span>
+                                    </label>
+
+                                    <!-- Toggle 2 + PIN Field -->
+                                    <div class="qr-v2-setting-row qr-v2-setting-pin-row">
+                                        <label class="qr-v2-setting-pin-label" for="qr-require-pin">
+                                            <div class="qr-v2-setting-info">
+                                                <span class="qr-v2-setting-title">Exigir PIN de acesso</span>
+                                                <span class="qr-v2-setting-desc">Solicita código ao conectar novo celular</span>
+                                            </div>
+                                            <span class="qr-v2-switch">
+                                                <input id="qr-require-pin" type="checkbox" checked onchange="saveQrNetworkSettings()">
+                                                <span class="qr-v2-switch-track"></span>
+                                            </span>
+                                        </label>
+                                        <div class="qr-v2-pin-wrap">
+                                            <span class="qr-v2-pin-label">PIN:</span>
+                                            <input id="qr-access-pin" type="text" maxlength="6" value="2026" aria-label="PIN de acesso" class="qr-v2-pin-input" oninput="saveQrNetworkSettings()">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="qr-v2-settings-footer">
+                                    <button type="button" class="qr-v2-btn-primary qr-v2-btn-refresh" onclick="refreshQrNetwork(this)">
+                                        <span class="material-symbols-outlined">sync</span>
+                                        <span>Atualizar Rede</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
                     </div>
                 </div>
             </div>
-
         </div> <!-- End main-area -->
     </div>
 
@@ -1186,7 +1327,7 @@
 
     <script>window.lamejs = {};</script>
     <script src="lame.min.js"></script>
-    <script src="script.js?v=4.6.2"></script>
+    <script src="script.js?v=4.6.5"></script>
     <script>
         // Initialize Lucide icons
         lucide.createIcons();
