@@ -21,7 +21,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Rest Screen Extra Fonts: Cormorant Garamond + Plus Jakarta Sans + Cinzel -->
     <!-- Clock Screen Fonts: Outfit + Manrope + Material Symbols -->
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;500;700&family=Mulish:wght@800;900&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Cinzel:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -30,7 +30,7 @@
     <!-- Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <link rel="stylesheet" href="style.css?v=4.5.8">
+    <link rel="stylesheet" href="style.css?v=4.6.0">
 </head>
 
 <body>
@@ -338,142 +338,186 @@
         </div>
     </div>    <!-- UNIFIED PANEL VIEW (v4.0) -->
     <div id="unified-panel" style="display: none;" class="shell">
-        
+
+        <!-- Atmospheric Ambient Glows -->
+        <div class="panel-ambient-glows" aria-hidden="true">
+            <div class="panel-glow-primary"></div>
+            <div class="panel-glow-secondary"></div>
+        </div>
+
         <!-- SIDEBAR -->
-        <div class="sidebar">
-            <div class="sidebar-header">
-                <div class="app-logo">
-                    <div class="logo-icon">✝️</div>
-                    <div class="logo-text-wrapper">
-                        <div class="logo-text">CANAÃ</div>
-                        <div class="logo-sub">Projeção</div>
+        <aside class="sidebar">
+            <div class="sidebar-top-group">
+                <div class="sidebar-header">
+                    <div class="app-logo">
+                        <div class="logo-icon-box">
+                            <img src="logo_igreja_transparent.png" alt="Logotipo Canaã Projeção">
+                        </div>
+                        <div class="logo-text-wrapper">
+                            <div class="logo-text">CANAÃ</div>
+                            <div class="logo-sub">PROJEÇÃO</div>
+                            <div class="conn-badge" id="unified-conn-badge">
+                                <span class="dot-g" id="unified-connection-dot"></span>
+                                <span id="unified-connection-status">Desconectado</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div class="conn-badge">
-                    <span class="dot-g" id="unified-connection-dot"></span>
-                    <span id="unified-connection-status">Desconectado</span>
-                </div>
-            </div>
 
-            <div class="nav-section">
-                <div class="nav-section-label">Controle</div>
+                <nav class="sidebar-nav">
+                    <div class="nav-section">
+                        <div class="nav-section-label">CONTROLE</div>
 
-                <div class="nav-item active" id="btn-tab-louvor" onclick="switchPanelTab('tab-louvor')">
-                    <span class="nav-icon">🎵</span>
-                    <span class="nav-label">Louvor</span>
-                    <span class="nav-badge" id="badge-louvor" style="display: none;">AO VIVO</span>
-                </div>
+                        <div class="nav-item active" id="btn-tab-louvor" onclick="switchPanelTab('tab-louvor')">
+                            <span class="material-symbols-outlined nav-icon-ms">music_note</span>
+                            <span class="nav-label">Louvor</span>
+                            <span class="nav-badge" id="badge-louvor" style="display: none;">AO VIVO</span>
+                        </div>
 
-                <div class="nav-item" id="btn-tab-biblia" onclick="switchPanelTab('tab-biblia')">
-                    <span class="nav-icon">📖</span>
-                    <span class="nav-label">Bíblia</span>
-                    <span class="nav-badge" id="badge-biblia" style="display: none;">AO VIVO</span>
-                </div>
+                        <div class="nav-item" id="btn-tab-biblia" onclick="switchPanelTab('tab-biblia')">
+                            <span class="material-symbols-outlined nav-icon-ms">menu_book</span>
+                            <span class="nav-label">Bíblia</span>
+                            <span class="nav-badge" id="badge-biblia" style="display: none;">AO VIVO</span>
+                        </div>
 
-                <div class="nav-item" id="btn-tab-midia" onclick="switchPanelTab('tab-midia')">
-                    <span class="nav-icon">🎬</span>
-                    <span class="nav-label">Mídia</span>
-                    <span class="nav-badge" id="badge-midia" style="display: none;">AO VIVO</span>
-                </div>
+                        <div class="nav-item" id="btn-tab-midia" onclick="switchPanelTab('tab-midia')">
+                            <span class="material-symbols-outlined nav-icon-ms">perm_media</span>
+                            <span class="nav-label">Mídia</span>
+                            <span class="nav-badge" id="badge-midia" style="display: none;">AO VIVO</span>
+                        </div>
 
-                <div class="nav-item" id="btn-tab-gravador" onclick="switchPanelTab('tab-gravador')">
-                    <span class="nav-icon">🎙️</span>
-                    <span class="nav-label">Gravador</span>
-                    <span class="nav-badge" id="badge-gravador" style="display: none;">REC</span>
-                </div>
-            </div>
+                        <div class="nav-item" id="btn-tab-gravador" onclick="switchPanelTab('tab-gravador')">
+                            <span class="material-symbols-outlined nav-icon-ms">mic</span>
+                            <span class="nav-label">Gravador</span>
+                            <span class="nav-badge" id="badge-gravador" style="display: none;">REC</span>
+                        </div>
+                    </div>
 
-            <div class="nav-section">
-                <div class="nav-section-label">Sistema</div>
-                <div class="nav-item" id="btn-tab-qr" onclick="switchPanelTab('tab-qr')">
-                    <span class="nav-icon">📱</span>
-                    <span class="nav-label">QR / Terminais</span>
-                </div>
+                    <div class="nav-section">
+                        <div class="nav-section-label">SISTEMA</div>
+                        <div class="nav-item" id="btn-tab-qr" onclick="switchPanelTab('tab-qr')">
+                            <span class="material-symbols-outlined nav-icon-ms">qr_code_2</span>
+                            <span class="nav-label">QR / Terminais</span>
+                        </div>
+                    </div>
+                </nav>
             </div>
 
             <div class="sidebar-footer">
-                <div class="nav-item" onclick="showStartScreen()" style="margin-bottom: 0;">
-                    <span class="nav-icon">🏠</span>
+                <div class="nav-item" onclick="showStartScreen()">
+                    <span class="material-symbols-outlined nav-icon-ms">logout</span>
                     <span class="nav-label">Sair / Menu</span>
                 </div>
             </div>
-        </div>
+        </aside>
 
         <!-- MAIN CONTENT AREA -->
         <div class="main-area">
 
             <!-- LOUVOR TAB -->
             <div id="tab-louvor" class="panel-tab active">
-                <!-- Top Bar -->
-                <div class="top-bar">
-                    <div>
-                        <div class="page-heading">🎵 Controle de Louvor</div>
-                        <div class="page-sub" id="active-song-title">Nenhuma música selecionada</div>
+                <!-- TopNavBar -->
+                <header class="top-bar">
+                    <div class="top-bar-left">
+                        <h1 class="page-heading">Controle de Louvor</h1>
+                        <div class="live-status-pill" id="live-status-pill">
+                            <span class="live-status-dot is-idle" id="live-status-dot"></span>
+                            <span class="live-status-prefix">No Telão Agora:</span>
+                            <span class="live-status-value is-idle" id="live-status-text">Aguardando projeção</span>
+                        </div>
                     </div>
                     <div class="top-actions">
-                        <button class="btn-top danger" onclick="clearSong()">🛑 <span class="action-label">Parar</span></button>
-                        <button class="btn-top danger blackout-btn" onclick="toggleBlackout()">🚫 <span class="action-label">Blackout</span></button>
-                        <button class="btn-top success rest-btn" onclick="toggleRestScreen()">☕ <span class="action-label">Descanso</span></button>
-                        <button class="btn-top secondary" onclick="addToSetlistCurrent()">➕ Setlist</button>
-                        <button class="btn-top primary" onclick="loadSelectedSong()">☁️ Carregar Música</button>
+                        <button type="button" id="btn-parar" class="btn-top stop-btn" onclick="clearSong()">
+                            <span class="material-symbols-outlined">stop_circle</span>
+                            <span class="action-label">Parar</span>
+                        </button>
+                        <button type="button" id="btn-blackout" class="btn-top danger blackout-btn" onclick="toggleBlackout()">
+                            <span class="material-symbols-outlined">visibility_off</span>
+                            <span class="action-label">Blackout</span>
+                        </button>
+                        <button type="button" id="btn-descanso" class="btn-top success rest-btn" onclick="toggleRestScreen()">
+                            <span class="material-symbols-outlined">nights_stay</span>
+                            <span class="action-label">Descanso</span>
+                        </button>
                     </div>
-                </div>
+                </header>
 
                 <!-- Content Columns -->
                 <div class="content-columns">
-                    
-                    <!-- Left Column -->
+
+                    <!-- Left Column (~340px) -->
                     <div class="col-left">
-                        
-                        <!-- Search Card -->
-                        <div class="card">
+
+                        <!-- Card a) Buscar Música -->
+                        <section class="card">
                             <div class="card-title-flex">
-                                <span>🔍 Buscar Música</span>
-                                <button class="btn-add-song-mini" onclick="openAddModal()">+</button>
+                                <span>Buscar Música</span>
+                                <span class="card-subtitle-tag">Acervo</span>
                             </div>
-                            <div class="search-wrapper">
-                                <input type="text" id="song-search" class="search-inp" placeholder="Digite o nome da música..." oninput="filterSongs()" onfocus="showResults()">
-                                <div id="search-results" class="search-results-list"></div>
+                            <div class="search-input-row">
+                                <div class="search-wrapper">
+                                    <input type="text" id="song-search" class="search-inp" placeholder="Digite o nome da música..." oninput="filterSongs()" onfocus="showResults()">
+                                    <div id="search-results" class="search-results-list"></div>
+                                </div>
+                                <button type="button" class="btn-add-song-mini" onclick="openAddModal()" title="Nova música">
+                                    <span class="material-symbols-outlined" style="font-size: 22px;">add</span>
+                                </button>
                             </div>
                             <select id="song-select" style="display:none;"><option value="">Carregando...</option></select>
-                        </div>
+                            <div class="library-actions-grid">
+                                <button type="button" class="btn-lib-action btn-lib-setlist" onclick="addToSetlistCurrent()">
+                                    <span class="material-symbols-outlined">playlist_add</span>
+                                    <span>+ Setlist</span>
+                                </button>
+                                <button type="button" class="btn-lib-action btn-lib-load" onclick="loadSelectedSong()">
+                                    <span class="material-symbols-outlined">library_music</span>
+                                    <span>Carregar Música</span>
+                                </button>
+                            </div>
+                        </section>
 
-                        <!-- Nav Card -->
-                        <div class="card">
-                            <div class="card-title">⬆⬇ Navegação</div>
+                        <!-- Card b) Navegação -->
+                        <section class="card">
+                            <h2 class="card-title">Navegação</h2>
                             <div class="nav-grid">
-                                <button class="nav-btn-large" onclick="prevVerse()"><span class="icon">⬆</span> Anterior</button>
-                                <button class="nav-btn-large" onclick="nextVerse()"><span class="icon">⬇</span> Próxima</button>
+                                <button type="button" class="nav-btn-large" onclick="prevVerse()">
+                                    <span class="nav-key-badge">←</span>
+                                    <span>Anterior</span>
+                                </button>
+                                <button type="button" class="nav-btn-large nav-btn-next" onclick="nextVerse()">
+                                    <span>Próxima</span>
+                                    <span class="nav-key-badge">→</span>
+                                </button>
                             </div>
-                        </div>
+                        </section>
 
-                        <!-- Setlist Card -->
-                        <div class="card">
+                        <!-- Card c) Setlist do Culto -->
+                        <section class="card setlist-card">
                             <div class="card-title-flex">
-                                <span>📋 Setlist do Culto</span>
+                                <span>Setlist do Culto</span>
+                                <span class="setlist-count-pill" id="setlist-count">0 músicas</span>
                             </div>
-                            <div id="setlist-container" style="max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
-                                <div style="color: #4a5568; font-size: 12px; text-align: center; padding: 10px;">Nenhuma música na setlist</div>
+                            <div id="setlist-container" class="setlist-list-box">
+                                <div style="color: #86948a; font-size: 12px; text-align: center; padding: 10px;">Nenhuma música na setlist</div>
                             </div>
-                        </div>
+                        </section>
 
                     </div>
 
-                    <!-- Right Column -->
+                    <!-- Right Column (Estrofes) -->
                     <div class="col-right">
-                        
-                        <!-- Verse List -->
-                        <div class="card flex-card">
-                            <div class="card-title">📜 Estrofes</div>
-                            <div id="verse-list" class="verse-list-modern flex-scroll">
-                                <!-- Verses injected by JS -->
+                        <section class="card flex-card">
+                            <div class="card-title-flex">
+                                <h2 class="estrofes-heading">Estrofes</h2>
+                                <span id="active-song-title" class="card-subtitle-tag">Pré-visualização &amp; Projeção</span>
                             </div>
-                        </div>
-
+                            <div id="verse-list" class="verse-list-modern flex-scroll">
+                                <!-- Verses or empty state injected by renderControl() -->
+                            </div>
+                        </section>
                     </div>
                 </div>
             </div>
-
 
             <!-- BÍBLIA TAB -->
             <div id="tab-biblia" class="panel-tab" style="display: none;">

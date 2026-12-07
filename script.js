@@ -71,6 +71,7 @@ function selectRole(selectedRole, startTab = 'tab-louvor') {
         if(document.getElementById('unified-panel')) document.getElementById('unified-panel').style.display = 'flex';
         
         switchPanelTab(startTab);
+        renderControl();
         connectWS();
 
         // Generate QR Code for sharing (using simple API)
@@ -200,6 +201,8 @@ function handleStateUpdate(state) {
                 }
             }
         }
+
+        updateLiveStatusPill(state, isRestScreen);
     }
 
     // Toggle Rest Screen Button Class (ALL buttons, on all views)
@@ -606,13 +609,16 @@ function updateConnectionStatus(connected) {
         }
     }
     
+    const unifiedBadgeEl = document.getElementById('unified-conn-badge');
     if (unifiedDotEl) {
         if (connected) {
             unifiedDotEl.classList.add('connected');
             unifiedDotEl.classList.remove('disconnected');
+            if (unifiedBadgeEl) unifiedBadgeEl.classList.remove('is-disconnected');
         } else {
             unifiedDotEl.classList.remove('connected');
             unifiedDotEl.classList.add('disconnected');
+            if (unifiedBadgeEl) unifiedBadgeEl.classList.add('is-disconnected');
         }
     }
 
@@ -786,12 +792,94 @@ function loadSelectedSong() {
     }
 
     const selectedSong = songs[index];
+    saveRecentSong(selectedSong.titulo);
 
     // Send to server
     ws.send(JSON.stringify({
         type: 'SET_SONG',
         payload: selectedSong
     }));
+}
+
+function getRecentSongs() {
+    try {
+        const stored = JSON.parse(localStorage.getItem('canaa_recent_songs') || '[]');
+        if (Array.isArray(stored) && stored.length > 0) return stored.slice(0, 4);
+    } catch (e) {}
+    return ['Santo Espírito', 'Tu És', 'Faz Chover'];
+}
+
+function saveRecentSong(title) {
+    if (!title) return;
+    try {
+        let list = JSON.parse(localStorage.getItem('canaa_recent_songs') || '[]');
+        if (!Array.isArray(list)) list = [];
+        list = list.filter(t => t.toLowerCase() !== title.toLowerCase());
+        list.unshift(title);
+        localStorage.setItem('canaa_recent_songs', JSON.stringify(list.slice(0, 4)));
+    } catch (e) {}
+}
+
+function playQuickRecentSong(title) {
+    const idx = songs.findIndex(s => s.titulo.toLowerCase() === title.toLowerCase())
+        !== -1
+        ? songs.findIndex(s => s.titulo.toLowerCase() === title.toLowerCase())
+        : songs.findIndex(s => s.titulo.toLowerCase().includes(title.toLowerCase()));
+
+    if (idx !== -1) {
+        selectSong(idx);
+    } else {
+        const searchInput = document.getElementById('song-search');
+        if (searchInput) {
+            searchInput.value = title;
+            filterSongs();
+            searchInput.focus();
+        }
+    }
+}
+
+function updateLiveStatusPill(state, isRestScreen) {
+    const statusText = document.getElementById('live-status-text');
+    const statusDot = document.getElementById('live-status-dot');
+    if (!statusText || !statusDot) return;
+
+    statusDot.className = 'live-status-dot';
+    statusText.className = 'live-status-value';
+
+    if (isBlackout) {
+        statusText.textContent = 'Blackout Ativo';
+        statusDot.classList.add('is-error');
+        statusText.classList.add('is-error');
+        return;
+    }
+
+    if (isRestScreen) {
+        statusText.textContent = 'Tela de Descanso';
+        return;
+    }
+
+    if (state && state.media && state.media.type !== 'NONE') {
+        const mediaLabels = {
+            CLOCK: 'Relógio',
+            TITHES: 'Dízimos e Ofertas',
+            ANNOUNCEMENT: 'Aviso',
+            IMAGE: 'Imagem',
+            YOUTUBE: 'Vídeo'
+        };
+        statusText.textContent = mediaLabels[state.media.type] || 'Mídia Ativa';
+        return;
+    }
+
+    if (currentSong && currentSong.titulo) {
+        statusText.textContent = currentSong.titulo;
+        statusDot.classList.add('is-primary');
+        statusText.classList.add('is-primary');
+        return;
+    }
+
+    statusText.textContent = 'Aguardando projeção';
+    statusDot.classList.add('is-idle');
+    statusText.classList.add('is-idle');
 }
 
 function loadSong() {
@@ -846,15 +934,45 @@ function requestFullScreenDisplay() {
 }
 
 function renderControl() {
+    const activeTitleEl = document.getElementById('active-song-title');
+    const list = document.getElementById('verse-list');
+    if (!list) return;
+
     if (!currentSong) {
-        document.getElementById('active-song-title').textContent = "Nenhuma música selecionada";
-        document.getElementById('verse-list').innerHTML = '';
+        if (activeTitleEl) activeTitleEl.textContent = "Nenhuma música selecionada";
+        list.innerHTML = '';
+
+        const emptyWrap = document.createElement('div');
+        emptyWrap.className = 'louvor-empty-state';
+        emptyWrap.innerHTML = `
+            <div class="louvor-empty-icon">
+                <span class="material-symbols-outlined">music_note</span>
+            </div>
+            <h3 class="louvor-empty-title">Nenhuma música selecionada</h3>
+            <p class="louvor-empty-desc">
+                Escolha uma música no Setlist do Culto ou pesquise pelo nome para projetar as estrofes no telão.
+            </p>
+            <div class="louvor-recent-box">
+                <span class="louvor-recent-label">Últimas músicas usadas</span>
+                <div class="louvor-recent-chips"></div>
+            </div>
+        `;
+
+        const chipsWrap = emptyWrap.querySelector('.louvor-recent-chips');
+        getRecentSongs().forEach(title => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'louvor-recent-chip';
+            chip.textContent = title;
+            chip.onclick = () => playQuickRecentSong(title);
+            chipsWrap.appendChild(chip);
+        });
+
+        list.appendChild(emptyWrap);
         return;
     }
 
-    document.getElementById('active-song-title').textContent = currentSong.titulo;
-
-    const list = document.getElementById('verse-list');
+    if (activeTitleEl) activeTitleEl.textContent = currentSong.titulo;
     list.innerHTML = '';
 
     currentSong.estrofes.forEach((verse, index) => {
@@ -1749,10 +1867,14 @@ function saveSetlist() {
 
 function renderSetlist() {
     const container = document.getElementById('setlist-container');
+    const countEl = document.getElementById('setlist-count');
+    if (countEl) {
+        countEl.textContent = `${setlist.length} ${setlist.length === 1 ? 'música' : 'músicas'}`;
+    }
     if (!container) return;
 
     if (setlist.length === 0) {
-        container.innerHTML = `<div style="color: #4a5568; font-size: 12px; text-align: center; padding: 10px;">Nenhuma música na setlist</div>`;
+        container.innerHTML = `<div style="color: #86948a; font-size: 12px; text-align: center; padding: 10px;">Nenhuma música na setlist</div>`;
         return;
     }
 
@@ -1764,8 +1886,7 @@ function renderSetlist() {
         // Check if this song is currently playing on the projector
         const isCurrent = currentSong && currentSong.titulo.toLowerCase() === song.titulo.toLowerCase();
         if (isCurrent) {
-            div.style.borderColor = 'var(--accent-blue)';
-            div.style.background = 'rgba(0, 168, 255, 0.08)';
+            div.classList.add('is-playing');
         }
 
         div.innerHTML = `
@@ -1812,6 +1933,7 @@ function playSetlistSong(index) {
     }
     
     // Update local UI
+    saveRecentSong(song.titulo);
     document.getElementById('active-song-title').textContent = song.titulo;
     renderControl();
     renderSetlist(); // Re-render to highlight active one
