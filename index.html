@@ -30,7 +30,7 @@
     <!-- Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <link rel="stylesheet" href="style.css?v=4.6.2">
+    <link rel="stylesheet" href="style.css?v=4.6.3">
 </head>
 
 <body>
@@ -619,116 +619,182 @@
 
             <!-- MÍDIA TAB -->
             <div id="tab-midia" class="panel-tab" style="display: none;">
-                 <!-- Top Bar -->
-                 <div class="top-bar">
-                    <div>
-                        <div class="page-heading">🎬 Mídia e Extras</div>
-                        <div class="page-sub">Controle de exibição especial no telão</div>
+                <!-- TopNavBar -->
+                <header class="top-bar">
+                    <div class="top-bar-left">
+                        <h1 class="page-heading">Mídia e Extras</h1>
+                        <span class="media-v2-live-sub">Projetando Agora</span>
+                        <div class="live-status-pill">
+                            <span class="live-status-dot is-idle"></span>
+                            <span class="live-status-prefix">No Telão Agora:</span>
+                            <span class="live-status-value is-idle">Aguardando projeção</span>
+                        </div>
                     </div>
                     <div class="top-actions">
-                        <button class="btn-top danger" onclick="stopMedia()"><i data-lucide="octagon-pause" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle;"></i> Parar Mídia</button>
-                        <button class="btn-top success rest-btn" onclick="toggleRestScreen()">☕ <span class="action-label">Descanso</span></button>
+                        <button type="button" class="btn-top stop-btn" onclick="stopMedia()">
+                            <span class="material-symbols-outlined">stop_circle</span>
+                            <span class="action-label">Parar</span>
+                        </button>
+                        <button type="button" class="btn-top danger blackout-btn" onclick="toggleBlackout()">
+                            <span class="material-symbols-outlined">visibility_off</span>
+                            <span class="action-label">Blackout</span>
+                        </button>
+                        <button type="button" class="btn-top success rest-btn" onclick="toggleRestScreen()">
+                            <span class="material-symbols-outlined">nights_stay</span>
+                            <span class="action-label">Descanso</span>
+                        </button>
                     </div>
-                </div>
+                </header>
 
-                <div class="content-columns media-columns" style="overflow-y: auto;">
-                    <div class="media-grid">
-                        
-                        <!-- Tithes & Offerings -->
-                        <section class="media-card">
-                            <div class="card-header">
-                                <i data-lucide="hand-coins" class="icon-tithes"></i>
-                                <h3>Dízimos e Ofertas</h3>
-                            </div>
-                            <button class="btn-action bg-sky" onclick="showTithes(); this.innerHTML='<i data-lucide=\'check-circle\' class=\'icon-btn\'></i>Enviado!'; setTimeout(() => { this.innerHTML='<i data-lucide=\'qr-code\' class=\'icon-btn\'></i>Exibir Imagem Pix'; lucide.createIcons(); }, 1500); lucide.createIcons();">
-                                <i data-lucide="qr-code" class="icon-btn"></i>
-                                Exibir Imagem Pix
-                            </button>
-                        </section>
+                <!-- Main Content Area -->
+                <div class="media-v2-scroll">
+                    <div class="media-v2-wrapper">
 
-                        <!-- Clock Section -->
-                        <section class="media-card">
-                            <div class="card-header">
-                                <i data-lucide="clock" class="icon-clock"></i>
-                                <h3>Relógio</h3>
-                            </div>
-                            <button class="btn-action bg-purple" onclick="showClock(); this.innerHTML='<i data-lucide=\'check-circle\' class=\'icon-btn\'></i>Exibindo!'; setTimeout(() => { this.innerHTML='<i data-lucide=\'eye\' class=\'icon-btn\'></i>Exibir Relógio'; lucide.createIcons(); }, 1500); lucide.createIcons();">
-                                <i data-lucide="eye" class="icon-btn"></i>
-                                Exibir Relógio
-                            </button>
-                        </section>
-
-                        <!-- Opening Section -->
-                        <section class="media-card">
-                            <div class="card-header">
-                                <i data-lucide="sparkles" class="icon-opening"></i>
-                                <h3>Abertura</h3>
-                            </div>
-                            <button class="btn-action bg-pink" onclick="playPresetVideo(); this.innerHTML='<i data-lucide=\'check-circle\' class=\'icon-btn\'></i>Reproduzindo!'; setTimeout(() => { this.innerHTML='<i data-lucide=\'rocket\' class=\'icon-btn\'></i>Abertura Padrão'; lucide.createIcons(); }, 1500); lucide.createIcons();">
-                                <i data-lucide="rocket" class="icon-btn"></i>
-                                Abertura Padrão
-                            </button>
-                        </section>
-
-                        <!-- YouTube Section -->
-                        <section class="media-card">
-                            <div class="card-header">
-                                <i data-lucide="youtube" class="icon-youtube"></i>
-                                <h3>Vídeo (YouTube)</h3>
-                            </div>
-                            <div class="input-group">
-                                <input type="text" id="video-url-input" class="media-input search-inp" placeholder="Cole o link aqui...">
-                            </div>
-                            <button class="btn-action bg-sky mt-auto" onclick="playCustomVideo(); this.innerHTML='<i data-lucide=\'check-circle\' class=\'icon-btn\'></i>Reproduzindo!'; setTimeout(() => { this.innerHTML='<i data-lucide=\'play\' class=\'icon-btn\'></i>Reproduzir'; lucide.createIcons(); }, 1500); lucide.createIcons();">
-                                <i data-lucide="play" class="icon-btn fill-current"></i>
-                                Reproduzir
-                            </button>
-                        </section>
-
-                        <!-- Announcements Section -->
-                        <section class="media-card span-2">
-                            <div class="card-header">
-                                <i data-lucide="megaphone" class="icon-announcements"></i>
-                                <h3>Avisos</h3>
-                            </div>
-                            
-                            <div class="editor-container">
-                                <div class="editor-toolbar">
-                                    <button class="format-btn" onclick="formatText('bold')" title="Negrito"><i data-lucide="bold"></i></button>
-                                    <button class="format-btn" onclick="formatText('italic')" title="Itálico"><i data-lucide="italic"></i></button>
-                                    <button class="format-btn" onclick="formatText('underline')" title="Sublinhado"><i data-lucide="underline"></i></button>
-                                    <div class="toolbar-divider"></div>
-                                    <label class="color-picker-label" title="Cor do Texto">
-                                        <input type="color" id="textColorPicker" class="color-picker" onchange="formatTextColor(this.value)">
-                                    </label>
-                                    <div class="toolbar-divider"></div>
-                                    <button class="format-btn text-size-btn" onclick="changeFontSize(1)" title="Aumentar Fonte">A+</button>
-                                    <button class="format-btn text-size-btn" onclick="changeFontSize(-1)" title="Diminuir Fonte">A-</button>
-                                    <div class="toolbar-divider"></div>
-                                    <button class="format-btn" onclick="document.getElementById('image-upload-input').click()" title="Anexar Imagem"><i data-lucide="image"></i></button>
-                                    <input type="file" id="image-upload-input" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
+                        <!-- Top Row: 3 Cards Grid -->
+                        <section class="media-v2-top-grid">
+                            <!-- Card 1: Dízimos e Ofertas -->
+                            <div class="media-v2-card">
+                                <div class="media-v2-card-head">
+                                    <div class="media-v2-icon-box">
+                                        <span class="material-symbols-outlined">volunteer_activism</span>
+                                    </div>
+                                    <div>
+                                        <h2 class="media-v2-card-title">Dízimos e Ofertas</h2>
+                                        <p class="media-v2-card-sub">Chave Pix no telão</p>
+                                    </div>
                                 </div>
-                                
-                                <div id="announcement-input" class="media-textarea content-editable" contenteditable="true" data-placeholder="Digite o aviso aqui..."></div>
-                                
-                                <div id="image-preview-container" class="image-preview-wrapper" style="display: none;">
-                                    <img id="announcement-image-preview" src="" alt="Preview">
-                                    <button class="remove-image-btn" onclick="removeImagePreview()" title="Remover Imagem">
-                                        <i data-lucide="x"></i>
+                                <button type="button" class="media-v2-btn-primary" onclick="showTithes(); const lbl=this.querySelector('.mbtn-lbl'); if(lbl){lbl.textContent='Enviado!'; setTimeout(()=>{lbl.textContent='Exibir Imagem Pix';},1500);}">
+                                    <span class="material-symbols-outlined">qr_code_scanner</span>
+                                    <span class="mbtn-lbl">Exibir Imagem Pix</span>
+                                </button>
+                            </div>
+
+                            <!-- Card 2: Relógio -->
+                            <div class="media-v2-card">
+                                <div class="media-v2-card-head">
+                                    <div class="media-v2-icon-box">
+                                        <span class="material-symbols-outlined">schedule</span>
+                                    </div>
+                                    <div>
+                                        <h2 class="media-v2-card-title">Relógio</h2>
+                                        <p class="media-v2-card-sub">Contagem regressiva ou hora atual</p>
+                                    </div>
+                                </div>
+                                <button type="button" class="media-v2-btn-secondary" onclick="showClock(); const lbl=this.querySelector('.mbtn-lbl'); if(lbl){lbl.textContent='Exibindo!'; setTimeout(()=>{lbl.textContent='Exibir Relógio';},1500);}">
+                                    <span class="material-symbols-outlined">timer</span>
+                                    <span class="mbtn-lbl">Exibir Relógio</span>
+                                </button>
+                            </div>
+
+                            <!-- Card 3: Abertura -->
+                            <div class="media-v2-card">
+                                <div class="media-v2-card-head">
+                                    <div class="media-v2-icon-box">
+                                        <span class="material-symbols-outlined">auto_awesome</span>
+                                    </div>
+                                    <div>
+                                        <h2 class="media-v2-card-title">Abertura</h2>
+                                        <p class="media-v2-card-sub">Vinheta de boas-vindas do culto</p>
+                                    </div>
+                                </div>
+                                <button type="button" class="media-v2-btn-secondary" onclick="playPresetVideo(); const lbl=this.querySelector('.mbtn-lbl'); if(lbl){lbl.textContent='Reproduzindo!'; setTimeout(()=>{lbl.textContent='Abertura Padrão';},1500);}">
+                                    <span class="material-symbols-outlined">slideshow</span>
+                                    <span class="mbtn-lbl">Abertura Padrão</span>
+                                </button>
+                            </div>
+                        </section>
+
+                        <!-- Bottom Row: 1 Col Left + 2 Cols Right -->
+                        <section class="media-v2-bottom-grid">
+                            <!-- Card 4: Vídeo (YouTube) -->
+                            <div class="media-v2-card media-v2-yt-card">
+                                <div class="media-v2-yt-top">
+                                    <div class="media-v2-card-head">
+                                        <div class="media-v2-icon-box">
+                                            <span class="material-symbols-outlined">play_circle</span>
+                                        </div>
+                                        <div>
+                                            <h2 class="media-v2-card-title">Vídeo (YouTube)</h2>
+                                            <p class="media-v2-card-sub">Reprodução direta no telão</p>
+                                        </div>
+                                    </div>
+                                    <div class="media-v2-field">
+                                        <label class="media-v2-field-label" for="video-url-input">URL do Vídeo</label>
+                                        <input type="url" id="video-url-input" class="search-inp" placeholder="Cole o link aqui...">
+                                    </div>
+                                </div>
+                                <button type="button" class="media-v2-btn-primary" onclick="playCustomVideo(); const lbl=this.querySelector('.mbtn-lbl'); if(lbl){lbl.textContent='Enviado!'; setTimeout(()=>{lbl.textContent='Reproduzir';},1500);}">
+                                    <span class="material-symbols-outlined">play_arrow</span>
+                                    <span class="mbtn-lbl">Reproduzir</span>
+                                </button>
+                            </div>
+
+                            <!-- Card 5: Avisos -->
+                            <div class="media-v2-card media-v2-notice-card">
+                                <div class="media-v2-notice-body">
+                                    <div class="media-v2-card-head">
+                                        <div class="media-v2-icon-box">
+                                            <span class="material-symbols-outlined">campaign</span>
+                                        </div>
+                                        <div>
+                                            <h2 class="media-v2-card-title">Avisos</h2>
+                                            <p class="media-v2-card-sub">Comunicados rápidos em texto formatado</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Minimalist Formatting Toolbar -->
+                                    <div class="media-v2-toolbar">
+                                        <button type="button" class="media-v2-tool-btn" onmousedown="event.preventDefault()" onclick="formatText('bold'); this.classList.toggle('is-active');" title="Negrito">
+                                            <span class="material-symbols-outlined">format_bold</span>
+                                        </button>
+                                        <button type="button" class="media-v2-tool-btn" onmousedown="event.preventDefault()" onclick="formatText('italic'); this.classList.toggle('is-active');" title="Itálico">
+                                            <span class="material-symbols-outlined">format_italic</span>
+                                        </button>
+                                        <button type="button" class="media-v2-tool-btn" onmousedown="event.preventDefault()" onclick="formatText('underline'); this.classList.toggle('is-active');" title="Sublinhado">
+                                            <span class="material-symbols-outlined">format_underlined</span>
+                                        </button>
+                                        <div class="media-v2-tool-sep"></div>
+                                        <label class="media-v2-tool-btn media-v2-color-btn" title="Cor do Texto">
+                                            <span class="material-symbols-outlined">palette</span>
+                                            <input type="color" id="textColorPicker" class="media-v2-color-input" onchange="formatTextColor(this.value)">
+                                        </label>
+                                        <div class="media-v2-tool-sep"></div>
+                                        <button type="button" class="media-v2-tool-btn" onmousedown="event.preventDefault()" onclick="changeFontSize(1)" title="Aumentar Fonte">
+                                            <span class="material-symbols-outlined">text_increase</span>
+                                        </button>
+                                        <button type="button" class="media-v2-tool-btn" onmousedown="event.preventDefault()" onclick="changeFontSize(-1)" title="Diminuir Fonte">
+                                            <span class="material-symbols-outlined">text_decrease</span>
+                                        </button>
+                                        <div class="media-v2-tool-sep"></div>
+                                        <button type="button" class="media-v2-tool-btn" onclick="document.getElementById('image-upload-input').click()" title="Inserir Imagem">
+                                            <span class="material-symbols-outlined">image</span>
+                                        </button>
+                                        <input type="file" id="image-upload-input" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
+                                    </div>
+
+                                    <!-- Rich Notice Editor -->
+                                    <div id="announcement-input" class="media-v2-editor content-editable" contenteditable="true" data-placeholder="Digite o aviso aqui..."></div>
+
+                                    <div id="image-preview-container" class="media-v2-img-preview" style="display: none;">
+                                        <img id="announcement-image-preview" src="" alt="Preview">
+                                        <button type="button" class="media-v2-remove-img" onclick="removeImagePreview()" title="Remover Imagem">
+                                            <span class="material-symbols-outlined" style="font-size: 16px;">close</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="media-v2-notice-footer">
+                                    <button type="button" class="media-v2-btn-primary media-v2-btn-send" onclick="showAnnouncement(); const lbl=this.querySelector('.mbtn-lbl'); if(lbl){lbl.textContent='Enviado!'; setTimeout(()=>{lbl.textContent='Exibir Aviso';},1500);}">
+                                        <span class="material-symbols-outlined">send</span>
+                                        <span class="mbtn-lbl">Exibir Aviso</span>
                                     </button>
                                 </div>
                             </div>
-
-                            <button class="btn-action bg-sky" onclick="showAnnouncement(); this.innerHTML='<i data-lucide=\'check-circle\' class=\'icon-btn\'></i>Enviado!'; setTimeout(() => { this.innerHTML='<i data-lucide=\'send\' class=\'icon-btn hover-slide\'></i>Exibir Aviso'; lucide.createIcons(); }, 1500); lucide.createIcons();">
-                                <i data-lucide="send" class="icon-btn hover-slide"></i>
-                                Exibir Aviso
-                            </button>
                         </section>
 
                     </div>
                 </div>
             </div>
-
             <!-- GRAVADOR TAB -->
             <div id="tab-gravador" class="panel-tab" style="display: none;">
                 <div class="top-bar">

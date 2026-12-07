@@ -918,6 +918,7 @@ function updateLiveStatusPill(state, isRestScreen) {
             TITHES: 'Dízimos e Ofertas',
             ANNOUNCEMENT: 'Aviso',
             IMAGE: 'Imagem',
+            VIDEO: 'Vídeo',
             YOUTUBE: 'Vídeo'
         };
         label = mediaLabels[state.media.type] || 'Mídia Ativa';
