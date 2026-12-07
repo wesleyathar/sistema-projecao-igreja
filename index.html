@@ -30,19 +30,84 @@
     <!-- Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <link rel="stylesheet" href="style.css?v=4.6.5">
+    <link rel="stylesheet" href="style.css?v=4.6.6">
 </head>
 
 <body>
 
-    <!-- Start Screen / Role Selection -->
-    <div id="start-screen">
-        <div
-            style="position:fixed; top:10px; right:120px; color:black; background:#2ed573; padding:5px 10px; font-weight:bold; border-radius:5px; z-index:9999;">
-            VER: 4.0 UNIFIED</div>
-        <h1>Igreja Evangélica Caminhando para CANAÃ</h1>
-        <div class="role-btn" onclick="selectRole('display')">🖥️ TV / Telão</div>
-        <div class="role-btn" onclick="selectRole('panel', 'tab-louvor')">📱 Painel de Controle</div>
+    <!-- Start Screen / Role Selection (Stitch v2) -->
+    <div id="start-screen" class="start-v2-screen">
+        <!-- Atmospheric Radial Glow -->
+        <div aria-hidden="true" class="start-v2-bg">
+            <div class="start-v2-glow-amber"></div>
+            <div class="start-v2-glow-mint"></div>
+        </div>
+
+        <!-- Top-Right Version Badge -->
+        <header class="start-v2-header">
+            <div class="start-v2-ver-pill">
+                <span class="start-v2-ping-wrap">
+                    <span class="start-v2-ping"></span>
+                    <span class="start-v2-dot"></span>
+                </span>
+                <span class="start-v2-ver-text">VER: 4.0 UNIFIED</span>
+            </div>
+        </header>
+
+        <!-- Main Centered Content -->
+        <main class="start-v2-main">
+            <!-- Logo & Identity -->
+            <div class="start-v2-identity">
+                <div class="start-v2-logo-wrap">
+                    <div aria-hidden="true" class="start-v2-logo-halo"></div>
+                    <img alt="Logotipo oficial da Igreja Evangélica Caminhando para Canaã" class="start-v2-logo-img" src="logo_igreja_transparent.png">
+                </div>
+                <h1 class="start-v2-title">Igreja Evangélica Caminhando para CANAÃ</h1>
+                <p class="start-v2-subtitle">Sistema de Projeção &amp; Controle ao Vivo</p>
+            </div>
+
+            <!-- Mode Selection Cards -->
+            <div class="start-v2-cards">
+                <!-- Card 1: TV / Telão -->
+                <button type="button" class="start-v2-card is-primary-card" onclick="selectRole('display')">
+                    <div aria-hidden="true" class="start-v2-card-overlay"></div>
+                    <div class="start-v2-card-inner">
+                        <div class="start-v2-card-top">
+                            <div class="start-v2-icon-box">
+                                <span class="material-symbols-outlined">tv</span>
+                            </div>
+                            <span class="material-symbols-outlined start-v2-arrow">arrow_forward</span>
+                        </div>
+                        <div class="start-v2-card-body">
+                            <h2 class="start-v2-card-title">TV / Telão</h2>
+                            <p class="start-v2-card-desc">Saída principal para projetor ou painel de LED</p>
+                        </div>
+                    </div>
+                </button>
+
+                <!-- Card 2: Painel de Controle -->
+                <button type="button" class="start-v2-card is-control-card" onclick="selectRole('panel', 'tab-louvor')">
+                    <div aria-hidden="true" class="start-v2-card-overlay"></div>
+                    <div class="start-v2-card-inner">
+                        <div class="start-v2-card-top">
+                            <div class="start-v2-icon-box">
+                                <span class="material-symbols-outlined">tune</span>
+                            </div>
+                            <span class="material-symbols-outlined start-v2-arrow">arrow_forward</span>
+                        </div>
+                        <div class="start-v2-card-body">
+                            <h2 class="start-v2-card-title">Painel de Controle</h2>
+                            <p class="start-v2-card-desc">Operar louvor, bíblia, mídia e gravação</p>
+                        </div>
+                    </div>
+                </button>
+            </div>
+        </main>
+
+        <!-- Subtle Footer -->
+        <footer class="start-v2-footer">
+            <p class="start-v2-footer-text">Selecione o modo de operação para iniciar</p>
+        </footer>
     </div>
 
     <!-- Display View (TV) -->
