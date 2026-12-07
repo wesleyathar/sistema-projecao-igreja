@@ -2347,10 +2347,11 @@ async function toggleAudioMonitor() {
     if (isAudioMonitoring) {
         stopAudioMonitor();
         if (btn) {
-            btn.textContent = '🎧 Testar Áudio';
-            btn.style.background = 'rgba(0, 168, 255, 0.15)';
-            btn.style.color = '#00a8ff';
-            btn.style.borderColor = '#00a8ff';
+            btn.classList.remove('is-active');
+            btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;">headphones</span><span>Testar Áudio</span>';
+            btn.style.background = '';
+            btn.style.color = '';
+            btn.style.borderColor = '';
         }
         updateRecorderStatus('Pronto para gravar');
     } else {
@@ -2358,12 +2359,13 @@ async function toggleAudioMonitor() {
         try {
             await startAudioMonitor();
             if (btn) {
-                btn.textContent = '⏹️ Parar Teste';
-                btn.style.background = 'rgba(255, 71, 87, 0.2)';
-                btn.style.color = '#ff4757';
-                btn.style.borderColor = '#ff4757';
+                btn.classList.add('is-active');
+                btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;">stop</span><span>Parar Teste</span>';
+                btn.style.background = '';
+                btn.style.color = '';
+                btn.style.borderColor = '';
             }
-            updateRecorderStatus('🎧 Microfone ativo — fale para testar os níveis');
+            updateRecorderStatus('Microfone ativo — fale para testar os níveis');
         } catch (err) {
             console.error('Error starting audio monitor:', err);
             alert('Não foi possível acessar o microfone: ' + err.message);
@@ -2633,36 +2635,28 @@ function updateRecorderUI() {
     if (recState === 'idle') {
         if (mainBtn) {
             mainBtn.className = 'recorder-btn';
-            mainBtn.innerHTML = '🎙️';
-        }
-        if (btnLabel) {
-            btnLabel.textContent = 'GRAVAR';
-            btnLabel.className = 'recorder-btn-label';
+            mainBtn.innerHTML = '<span class="rec-v2-btn-circle"><span class="material-symbols-outlined">mic</span></span><span class="recorder-btn-label" id="rec-btn-label">GRAVAR</span>';
         }
         if (pauseBtn) {
             pauseBtn.disabled = true;
-            pauseBtn.innerHTML = '⏸️ Pausar';
+            pauseBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">pause</span><span>Pausar</span>';
         }
         if (stopBtn) {
             stopBtn.disabled = true;
         }
         if (timerEl) timerEl.className = 'recording-timer';
-        if (levelContainer) levelContainer.style.visibility = isAudioMonitoring ? 'visible' : 'hidden';
+        if (levelContainer) levelContainer.style.visibility = 'visible';
         if (typeSelect) typeSelect.disabled = false;
         if (titleInput) titleInput.disabled = false;
 
     } else if (recState === 'recording') {
         if (mainBtn) {
             mainBtn.className = 'recorder-btn stop-mode';
-            mainBtn.innerHTML = '⏹️';
-        }
-        if (btnLabel) {
-            btnLabel.textContent = 'PARAR E SALVAR';
-            btnLabel.className = 'recorder-btn-label active-label';
+            mainBtn.innerHTML = '<span class="rec-v2-btn-circle"><span class="material-symbols-outlined">mic</span></span><span class="recorder-btn-label active-label" id="rec-btn-label">GRAVANDO...</span>';
         }
         if (pauseBtn) {
             pauseBtn.disabled = false;
-            pauseBtn.innerHTML = '⏸️ Pausar';
+            pauseBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">pause</span><span>Pausar</span>';
         }
         if (stopBtn) {
             stopBtn.disabled = false;
@@ -2674,16 +2668,12 @@ function updateRecorderUI() {
 
     } else if (recState === 'paused') {
         if (mainBtn) {
-            mainBtn.className = 'recorder-btn stop-mode';
-            mainBtn.innerHTML = '⏹️';
-        }
-        if (btnLabel) {
-            btnLabel.textContent = 'PARAR E SALVAR';
-            btnLabel.className = 'recorder-btn-label active-label';
+            mainBtn.className = 'recorder-btn paused';
+            mainBtn.innerHTML = '<span class="rec-v2-btn-circle"><span class="material-symbols-outlined">pause</span></span><span class="recorder-btn-label" id="rec-btn-label">PAUSADO</span>';
         }
         if (pauseBtn) {
             pauseBtn.disabled = false;
-            pauseBtn.innerHTML = '▶️ Retomar';
+            pauseBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">play_arrow</span><span>Retomar</span>';
         }
         if (stopBtn) {
             stopBtn.disabled = false;
@@ -2695,7 +2685,13 @@ function updateRecorderUI() {
 
 function updateRecorderStatus(text) {
     const el = document.getElementById('recorder-status');
-    if (el) el.textContent = text;
+    if (!el) return;
+    el.textContent = text;
+    if (recState === 'recording') {
+        el.classList.add('is-recording');
+    } else {
+        el.classList.remove('is-recording');
+    }
 }
 
 // --- Audio Level Meter & Virtual Mixer ---
@@ -2812,9 +2808,14 @@ async function startAudioLevelMeter(stream) {
             const rawSignal = Math.max(peak * 1.8, rms * 4.0);
             const pct = Math.min(100, Math.max(0, Math.pow(rawSignal, 0.6) * 100));
             
-            // 1) Update standard UI horizontal level meter
+            // 1) Update standard UI horizontal level meter + dB readout
             const fill = document.getElementById('audio-level-fill');
             if (fill) fill.style.width = pct.toFixed(1) + '%';
+            const dbEl = document.getElementById('rec-level-db');
+            if (dbEl) {
+                const dbVal = rms > 0.0005 ? Math.max(-60, Math.min(0, 20 * Math.log10(rms))) : -60;
+                dbEl.textContent = dbVal <= -59.5 ? '-∞ dB' : `${dbVal.toFixed(1)} dB`;
+            }
             
             // 2) Update Virtual Mixer Channel 1 (MIC)
             const faderMic = document.getElementById('fader-mic');
@@ -2890,15 +2891,17 @@ function stopAudioLevelMeter() {
     }
     const fill = document.getElementById('audio-level-fill');
     if (fill) fill.style.width = '0%';
-    
+    const dbEl = document.getElementById('rec-level-db');
+    if (dbEl) dbEl.textContent = '-∞ dB';
+
     document.querySelectorAll('.vu-meter-fill').forEach(el => el.style.height = '0%');
-    
+
     const statusTxt = document.getElementById('soundboard-status-text');
     if (statusTxt) {
-        statusTxt.textContent = 'Simulação Ativa';
-        statusTxt.style.color = '#2ed573';
-        statusTxt.style.background = 'rgba(46, 213, 115, 0.1)';
-        statusTxt.style.borderColor = 'rgba(46, 213, 115, 0.2)';
+        statusTxt.textContent = 'SIMULAÇÃO ATIVA';
+        statusTxt.style.color = '';
+        statusTxt.style.background = '';
+        statusTxt.style.borderColor = '';
     }
     
     startMixerIdleAnimation();
@@ -3009,7 +3012,7 @@ function renderRecordings(recordings) {
     if (!recordings || recordings.length === 0) {
         container.innerHTML = `
             <div class="recordings-empty">
-                <div class="recordings-empty-icon">🎙️</div>
+                <span class="material-symbols-outlined" style="font-size:36px;opacity:0.4;margin-bottom:8px;display:block;">mic_none</span>
                 Nenhuma gravação ainda.<br>Clique em Gravar para começar!
             </div>
         `;
@@ -3024,8 +3027,8 @@ function renderRecordings(recordings) {
         div.id = 'rec-item-' + rec.id;
         div.style.flexWrap = 'wrap';
 
-        const typeIcons = { louvor: '🎵', ministracao: '📖', outro: '📝' };
-        const typeIcon = typeIcons[rec.type] || '🎙️';
+        const typeIcons = { louvor: 'music_note', ministracao: 'menu_book', outro: 'description' };
+        const typeIcon = typeIcons[rec.type] || 'mic';
         const typeClass = rec.type === 'ministracao' ? 'type-ministracao' : (rec.type === 'louvor' ? 'type-louvor' : 'type-outro');
 
         const dateFormatted = new Date(rec.date).toLocaleDateString('pt-BR', {
@@ -3036,23 +3039,29 @@ function renderRecordings(recordings) {
         const sizeMB = (rec.size / (1024 * 1024)).toFixed(1);
 
         div.innerHTML = `
-            <div style="display: flex; align-items: center; width: 100%;">
-                <div class="recording-item-icon ${typeClass}">${typeIcon}</div>
+            <div style="display: flex; align-items: center; gap: 12px; width: 100%;">
+                <div class="recording-item-icon ${typeClass}">
+                    <span class="material-symbols-outlined" style="font-size:18px;">${typeIcon}</span>
+                </div>
                 <div class="recording-item-info">
                     <div class="recording-item-title">${rec.title}</div>
                     <div class="recording-item-meta">
-                        <span>⏱️ ${rec.duration}</span>
-                        <span>📅 ${dateFormatted}</span>
-                        <span>💾 ${sizeMB} MB</span>
+                        <span>${dateFormatted} • ${rec.duration} • ${sizeMB} MB</span>
                     </div>
                 </div>
                 <div class="recording-item-actions">
-                    <button class="rec-action-btn btn-play" onclick="playRecordingPreview('${rec.id}')" title="Ouvir / Player">▶️</button>
-                    <button class="rec-action-btn btn-download" onclick="downloadRecording('${rec.id}', '${rec.title.replace(/'/g, "\\'").replace(/"/g, '')}')" title="Download">⬇️</button>
-                    <button class="rec-action-btn btn-delete" onclick="deleteRecording('${rec.id}')" title="Excluir">🗑️</button>
+                    <button class="rec-action-btn btn-play" onclick="playRecordingPreview('${rec.id}')" title="Ouvir / Player">
+                        <span class="material-symbols-outlined">play_arrow</span>
+                    </button>
+                    <button class="rec-action-btn btn-download" onclick="downloadRecording('${rec.id}', '${rec.title.replace(/'/g, "\\'").replace(/"/g, '')}')" title="Baixar">
+                        <span class="material-symbols-outlined">download</span>
+                    </button>
+                    <button class="rec-action-btn btn-delete" onclick="deleteRecording('${rec.id}')" title="Excluir">
+                        <span class="material-symbols-outlined">delete</span>
+                    </button>
                 </div>
             </div>
-            <div class="recording-player-box" id="player-box-${rec.id}" style="display: none; width: 100%; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1);">
+            <div class="recording-player-box" id="player-box-${rec.id}" style="display: none; width: 100%; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(60,74,66,0.4);">
                 <audio id="audio-el-${rec.id}" controls preload="metadata" style="width: 100%; height: 38px; border-radius: 8px; outline: none;">
                     <source src="/api/recordings/${rec.id}" type="audio/webm">
                     Seu navegador não suporta a reprodução deste áudio.

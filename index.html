@@ -30,7 +30,7 @@
     <!-- Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <link rel="stylesheet" href="style.css?v=4.6.3">
+    <link rel="stylesheet" href="style.css?v=4.6.4">
 </head>
 
 <body>
@@ -797,92 +797,133 @@
             </div>
             <!-- GRAVADOR TAB -->
             <div id="tab-gravador" class="panel-tab" style="display: none;">
-                <div class="top-bar">
-                    <div>
-                        <div class="page-heading">🎙️ Gravador de Áudio</div>
-                        <div class="page-sub" id="recorder-status">Pronto para gravar</div>
+                <!-- TopNavBar -->
+                <header class="top-bar">
+                    <div class="rec-v2-head-left">
+                        <div class="rec-v2-head-icon">
+                            <span class="material-symbols-outlined">mic</span>
+                        </div>
+                        <div>
+                            <h1 class="page-heading" style="line-height:1.1;">Gravador de Áudio</h1>
+                            <p class="rec-v2-status-line" id="recorder-status">Pronto para gravar</p>
+                        </div>
+                    </div>
+                    <div class="live-status-pill">
+                        <span class="live-status-dot is-idle"></span>
+                        <span class="live-status-prefix">No Telão Agora:</span>
+                        <span class="live-status-value is-idle">Aguardando projeção</span>
                     </div>
                     <div class="top-actions">
-                        <button class="btn-top primary" onclick="loadRecordings()">🔄 Atualizar Lista</button>
+                        <button type="button" class="btn-top stop-btn" onclick="clearSong()">
+                            <span class="material-symbols-outlined">stop_circle</span>
+                            <span class="action-label">Parar</span>
+                        </button>
+                        <button type="button" class="btn-top danger blackout-btn" onclick="toggleBlackout()">
+                            <span class="material-symbols-outlined">visibility_off</span>
+                            <span class="action-label">Blackout</span>
+                        </button>
+                        <button type="button" class="btn-top success rest-btn" onclick="toggleRestScreen()">
+                            <span class="material-symbols-outlined">nights_stay</span>
+                            <span class="action-label">Descanso</span>
+                        </button>
                     </div>
-                </div>
+                </header>
 
-                <div class="content-columns">
-                    <!-- Left Column: Recorder Controls -->
-                    <div class="col-left">
-                        <div class="card">
-                            <div class="card-title">🔴 Gravação</div>
-                            <div class="recorder-controls-card">
-                                <!-- Device Selector -->
-                                <div class="recorder-device-field" id="rec-device-field-container" style="width: 100%; margin-bottom: 12px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                                        <label style="font-size: 10px; font-weight: 700; color: #747d8c; text-transform: uppercase; letter-spacing: 0.5px;">🎙️ Entrada de Áudio / Microfone</label>
-                                        <button type="button" id="btn-test-mic" onclick="toggleAudioMonitor()" style="background: rgba(0, 168, 255, 0.15); border: 1px solid #00a8ff; color: #00a8ff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 6px; cursor: pointer; transition: 0.2s;">
-                                            🎧 Testar Áudio
+                <!-- Main Content Grid -->
+                <div class="rec-v2-scroll">
+                    <div class="rec-v2-grid">
+
+                        <!-- Left Column: GRAVAÇÃO -->
+                        <section class="rec-v2-left-card">
+                            <div class="rec-v2-card-body">
+                                <div class="rec-v2-section-head">
+                                    <span class="rec-v2-dot-red"></span>
+                                    <h3 class="rec-v2-section-title">GRAVAÇÃO</h3>
+                                </div>
+
+                                <!-- Audio Input -->
+                                <div class="rec-v2-field-group" id="rec-device-field-container">
+                                    <div class="rec-v2-field-top">
+                                        <span class="rec-v2-field-label">ENTRADA DE ÁUDIO / MICROFONE</span>
+                                        <button type="button" id="btn-test-mic" class="rec-v2-test-btn" onclick="toggleAudioMonitor()">
+                                            <span class="material-symbols-outlined" style="font-size:16px;">headphones</span>
+                                            <span>Testar Áudio</span>
                                         </button>
                                     </div>
-                                    <select id="rec-mic-select" onchange="onAudioDeviceChange()" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: var(--bg-input, #131722); color: #fff; font-size: 13px;">
-                                        <option value="">🎤 Microfone Padrão do Sistema</option>
+                                    <select id="rec-mic-select" class="rec-v2-select" onchange="onAudioDeviceChange()">
+                                        <option value="">Microfone Padrão do Sistema</option>
                                     </select>
                                 </div>
 
-                                <!-- Type + Title -->
-                                <div class="recorder-top-fields">
-                                    <select id="rec-type">
-                                        <option value="louvor">🎵 Louvor ao Vivo</option>
-                                        <option value="ministracao">📖 Ministração</option>
-                                        <option value="outro">📝 Outro</option>
+                                <!-- Category & Title -->
+                                <div class="rec-v2-meta-grid">
+                                    <select id="rec-type" class="rec-v2-select rec-v2-type-col">
+                                        <option value="louvor">Louvor</option>
+                                        <option value="ministracao">Pregação</option>
+                                        <option value="outro">Culto Completo</option>
                                     </select>
-                                    <input type="text" id="rec-title" placeholder="Título da gravação...">
+                                    <input type="text" id="rec-title" class="rec-v2-input rec-v2-title-col" placeholder="Título da gravação...">
                                 </div>
 
-                                <!-- DSP Audio Processor Controls -->
-                                <div class="recorder-dsp-panel" style="width: 100%; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 10px 12px; margin-top: 4px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                        <span style="font-size: 11px; font-weight: 700; color: #00a8ff; text-transform: uppercase; letter-spacing: 0.5px;">🎛️ Processador de Áudio DSP</span>
-                                        <label style="font-size: 11px; color: #2ed573; display: flex; align-items: center; gap: 4px; cursor: pointer;" title="Impede o som de estourar/distorcer em gritos ou picos altos">
-                                            <input type="checkbox" id="rec-dsp-limiter" checked style="accent-color: #2ed573;" onchange="updateEQSettings()"> 🛡️ Limiter Antidistorção
+                                <!-- DSP Audio Processor -->
+                                <div class="rec-v2-dsp-box">
+                                    <div class="rec-v2-dsp-head">
+                                        <div class="rec-v2-dsp-title">
+                                            <span class="material-symbols-outlined" style="font-size:18px;">tune</span>
+                                            <span>PROCESSADOR DE ÁUDIO DSP</span>
+                                        </div>
+                                        <label class="rec-v2-limiter-label" title="Impede o som de estourar/distorcer em gritos ou picos altos">
+                                            <input type="checkbox" id="rec-dsp-limiter" checked onchange="updateEQSettings()">
+                                            <span>Limiter Antidistorção</span>
                                         </label>
                                     </div>
-                                    <div style="display: flex; gap: 10px;">
-                                        <div style="flex: 1; text-align: center;">
-                                            <label style="display: block; font-size: 9px; color: #8b96a5; font-weight: 600; margin-bottom: 2px;">GRAVES</label>
-                                            <input type="range" id="eq-bass" min="-10" max="10" value="0" style="width: 100%; accent-color: #00a8ff;" oninput="updateEQSettings()">
+                                    <div class="rec-v2-eq-grid">
+                                        <div class="rec-v2-eq-col">
+                                            <span class="rec-v2-eq-label">GRAVES</span>
+                                            <input type="range" id="eq-bass" class="amber-slider" min="-10" max="10" value="0" oninput="updateEQSettings()">
                                         </div>
-                                        <div style="flex: 1; text-align: center;">
-                                            <label style="display: block; font-size: 9px; color: #8b96a5; font-weight: 600; margin-bottom: 2px;">MÉDIOS</label>
-                                            <input type="range" id="eq-mid" min="-10" max="10" value="0" style="width: 100%; accent-color: #00a8ff;" oninput="updateEQSettings()">
+                                        <div class="rec-v2-eq-col">
+                                            <span class="rec-v2-eq-label">MÉDIOS</span>
+                                            <input type="range" id="eq-mid" class="amber-slider" min="-10" max="10" value="0" oninput="updateEQSettings()">
                                         </div>
-                                        <div style="flex: 1; text-align: center;">
-                                            <label style="display: block; font-size: 9px; color: #8b96a5; font-weight: 600; margin-bottom: 2px;">AGUDOS</label>
-                                            <input type="range" id="eq-treble" min="-10" max="10" value="0" style="width: 100%; accent-color: #00a8ff;" oninput="updateEQSettings()">
+                                        <div class="rec-v2-eq-col">
+                                            <span class="rec-v2-eq-label">AGUDOS</span>
+                                            <input type="range" id="eq-treble" class="amber-slider" min="-10" max="10" value="0" oninput="updateEQSettings()">
                                         </div>
                                     </div>
                                 </div>
+                            </div>
 
-                                <!-- Timer -->
+                            <!-- Timer, Level & Controls -->
+                            <div class="rec-v2-controls-foot">
                                 <div class="recording-timer" id="rec-timer">00:00:00</div>
 
-                                <!-- Big Record Button -->
-                                <div class="recorder-btn-wrapper">
-                                    <button class="recorder-btn" id="rec-main-btn" onclick="toggleRecording()">
-                                        🎙️
-                                    </button>
-                                    <div class="recorder-btn-label" id="rec-btn-label">GRAVAR</div>
-                                </div>
-
-                                <!-- Audio Level Meter -->
-                                <div class="audio-level-container" id="audio-level-container" style="visibility: hidden;">
-                                    <span class="audio-level-icon">🔊</span>
+                                <div class="audio-level-container" id="audio-level-container" style="visibility: visible;">
+                                    <div class="rec-v2-level-top">
+                                        <span>NÍVEL DE ÁUDIO</span>
+                                        <span class="rec-v2-level-db" id="rec-level-db">-∞ dB</span>
+                                    </div>
                                     <div class="audio-level-bar">
                                         <div class="audio-level-fill" id="audio-level-fill"></div>
                                     </div>
                                 </div>
 
-                                <!-- Secondary Controls -->
+                                <button type="button" class="recorder-btn" id="rec-main-btn" onclick="toggleRecording()">
+                                    <span class="rec-v2-btn-circle">
+                                        <span class="material-symbols-outlined">mic</span>
+                                    </span>
+                                    <span class="recorder-btn-label" id="rec-btn-label">GRAVAR</span>
+                                </button>
+
                                 <div class="recorder-secondary-btns">
-                                    <button class="recorder-action-btn btn-pause" id="rec-pause-btn" onclick="pauseRecording()" disabled>⏸️ Pausar</button>
-                                    <button class="recorder-action-btn btn-stop" id="rec-stop-btn" onclick="stopRecording()" disabled>⏹️ Parar</button>
+                                    <button type="button" class="recorder-action-btn btn-pause" id="rec-pause-btn" onclick="pauseRecording()" disabled>
+                                        <span class="material-symbols-outlined" style="font-size:18px;">pause</span>
+                                        <span>Pausar</span>
+                                    </button>
+                                    <button type="button" class="recorder-action-btn btn-stop" id="rec-stop-btn" onclick="stopRecording()" disabled>
+                                        <span class="material-symbols-outlined" style="font-size:18px;">stop</span>
+                                        <span>Parar</span>
+                                    </button>
                                 </div>
 
                                 <!-- Upload Progress -->
@@ -893,185 +934,182 @@
                                     <div class="upload-progress-text" id="upload-progress-text">Enviando...</div>
                                 </div>
                             </div>
+                        </section>
+
+                        <!-- Right Column -->
+                        <div class="rec-v2-right-col">
+                            <!-- Right Top: GRAVAÇÕES SALVAS -->
+                            <section class="rec-v2-saved-card">
+                                <div class="rec-v2-saved-head">
+                                    <div class="rec-v2-saved-title-row">
+                                        <span class="material-symbols-outlined" style="font-size:20px;color:#f2bf41;">folder</span>
+                                        <h3 class="rec-v2-section-title">GRAVAÇÕES SALVAS</h3>
+                                    </div>
+                                    <button type="button" class="rec-v2-refresh-btn" onclick="loadRecordings()">
+                                        <span class="material-symbols-outlined" style="font-size:18px;">refresh</span>
+                                        <span>Atualizar Lista</span>
+                                    </button>
+                                </div>
+                                <div id="recordings-list" class="recordings-list flex-scroll">
+                                    <div class="recordings-empty">
+                                        <span class="material-symbols-outlined" style="font-size:36px;opacity:0.4;margin-bottom:8px;display:block;">mic_none</span>
+                                        Nenhuma gravação ainda.<br>Clique em Gravar para começar!
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- Right Bottom: MESA DE SOM VIRTUAL -->
+                            <section class="rec-v2-mixer-card soundboard-card">
+                                <div class="rec-v2-mixer-head">
+                                    <div class="rec-v2-saved-title-row">
+                                        <span class="material-symbols-outlined" style="font-size:20px;color:#f2bf41;">graphic_eq</span>
+                                        <h3 class="rec-v2-section-title">MESA DE SOM VIRTUAL</h3>
+                                    </div>
+                                    <span class="soundboard-status-text" id="soundboard-status-text">SIMULAÇÃO ATIVA</span>
+                                </div>
+
+                                <div class="mixer-container">
+                                    <!-- Channel 1: MIC PÚLPITO -->
+                                    <div class="mixer-channel" id="chan-mic">
+                                        <div class="channel-knobs">
+                                            <div class="knob-wrapper">
+                                                <span class="knob-label">GAIN</span>
+                                                <div class="knob" id="knob-mic-gain" style="transform: rotate(45deg);"></div>
+                                            </div>
+                                            <div class="knob-wrapper">
+                                                <span class="knob-label">PAN</span>
+                                                <div class="knob" id="knob-mic-pan" style="transform: rotate(0deg);"></div>
+                                            </div>
+                                        </div>
+                                        <div class="channel-fader-section">
+                                            <input type="range" class="fader-slider vertical-fader" id="fader-mic" min="0" max="100" value="75" orient="vertical">
+                                            <div class="vu-meter">
+                                                <div class="vu-meter-fill" id="vu-mic"></div>
+                                            </div>
+                                        </div>
+                                        <div class="channel-controls">
+                                            <div class="channel-ctrl-btns">
+                                                <button type="button" class="chan-btn btn-mute" id="mute-mic" onclick="toggleMixerMute('mic')">M</button>
+                                                <button type="button" class="chan-btn btn-solo" id="solo-mic" onclick="toggleMixerSolo('mic')">S</button>
+                                            </div>
+                                            <div class="channel-name">MIC PÚLPITO</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Channel 2: MIC LOUVOR -->
+                                    <div class="mixer-channel" id="chan-louvor">
+                                        <div class="channel-knobs">
+                                            <div class="knob-wrapper">
+                                                <span class="knob-label">GAIN</span>
+                                                <div class="knob" id="knob-louvor-gain" style="transform: rotate(20deg);"></div>
+                                            </div>
+                                            <div class="knob-wrapper">
+                                                <span class="knob-label">PAN</span>
+                                                <div class="knob" id="knob-louvor-pan" style="transform: rotate(0deg);"></div>
+                                            </div>
+                                        </div>
+                                        <div class="channel-fader-section">
+                                            <input type="range" class="fader-slider vertical-fader" id="fader-louvor" min="0" max="100" value="70" orient="vertical">
+                                            <div class="vu-meter">
+                                                <div class="vu-meter-fill" id="vu-louvor"></div>
+                                            </div>
+                                        </div>
+                                        <div class="channel-controls">
+                                            <div class="channel-ctrl-btns">
+                                                <button type="button" class="chan-btn btn-mute" id="mute-louvor" onclick="toggleMixerMute('louvor')">M</button>
+                                                <button type="button" class="chan-btn btn-solo" id="solo-louvor" onclick="toggleMixerSolo('louvor')">S</button>
+                                            </div>
+                                            <div class="channel-name">MIC LOUVOR</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Channel 3: INSTRUMENTOS -->
+                                    <div class="mixer-channel" id="chan-inst">
+                                        <div class="channel-knobs">
+                                            <div class="knob-wrapper">
+                                                <span class="knob-label">GAIN</span>
+                                                <div class="knob" id="knob-inst-gain" style="transform: rotate(-10deg);"></div>
+                                            </div>
+                                            <div class="knob-wrapper">
+                                                <span class="knob-label">PAN</span>
+                                                <div class="knob" id="knob-inst-pan" style="transform: rotate(0deg);"></div>
+                                            </div>
+                                        </div>
+                                        <div class="channel-fader-section">
+                                            <input type="range" class="fader-slider vertical-fader" id="fader-inst" min="0" max="100" value="65" orient="vertical">
+                                            <div class="vu-meter">
+                                                <div class="vu-meter-fill" id="vu-inst"></div>
+                                            </div>
+                                        </div>
+                                        <div class="channel-controls">
+                                            <div class="channel-ctrl-btns">
+                                                <button type="button" class="chan-btn btn-mute" id="mute-inst" onclick="toggleMixerMute('inst')">M</button>
+                                                <button type="button" class="chan-btn btn-solo" id="solo-inst" onclick="toggleMixerSolo('inst')">S</button>
+                                            </div>
+                                            <div class="channel-name">INSTRUMENTOS</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Channel 4: AUX / PC -->
+                                    <div class="mixer-channel" id="chan-aux">
+                                        <div class="channel-knobs">
+                                            <div class="knob-wrapper">
+                                                <span class="knob-label">GAIN</span>
+                                                <div class="knob" id="knob-aux-gain" style="transform: rotate(-30deg);"></div>
+                                            </div>
+                                            <div class="knob-wrapper">
+                                                <span class="knob-label">PAN</span>
+                                                <div class="knob" id="knob-aux-pan" style="transform: rotate(-20deg);"></div>
+                                            </div>
+                                        </div>
+                                        <div class="channel-fader-section">
+                                            <input type="range" class="fader-slider vertical-fader" id="fader-aux" min="0" max="100" value="50" orient="vertical">
+                                            <div class="vu-meter">
+                                                <div class="vu-meter-fill" id="vu-aux"></div>
+                                            </div>
+                                        </div>
+                                        <div class="channel-controls">
+                                            <div class="channel-ctrl-btns">
+                                                <button type="button" class="chan-btn btn-mute" id="mute-aux" onclick="toggleMixerMute('aux')">M</button>
+                                                <button type="button" class="chan-btn btn-solo" id="solo-aux" onclick="toggleMixerSolo('aux')">S</button>
+                                            </div>
+                                            <div class="channel-name">AUX / PC</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Channel 5: MASTER -->
+                                    <div class="mixer-channel master-channel" id="chan-master">
+                                        <div class="channel-knobs">
+                                            <div class="knob-wrapper">
+                                                <span class="knob-label master-lbl">LIMIT</span>
+                                                <div class="knob master-knob" id="knob-master-limit" style="transform: rotate(45deg);"></div>
+                                            </div>
+                                            <div class="knob-wrapper">
+                                                <span class="knob-label">PAN</span>
+                                                <div class="knob" id="knob-master-pan" style="transform: rotate(0deg);"></div>
+                                            </div>
+                                        </div>
+                                        <div class="channel-fader-section">
+                                            <input type="range" class="fader-slider vertical-fader master-slider" id="fader-master" min="0" max="100" value="80" orient="vertical">
+                                            <div class="vu-meter stereo-vu master-vu">
+                                                <div class="vu-meter-fill" id="vu-master-l"></div>
+                                            </div>
+                                            <div class="vu-meter stereo-vu master-vu">
+                                                <div class="vu-meter-fill" id="vu-master-r"></div>
+                                            </div>
+                                        </div>
+                                        <div class="channel-controls">
+                                            <button type="button" class="chan-btn btn-mute btn-mute-master" id="mute-master" onclick="toggleMixerMute('master')">MUTE ALL</button>
+                                            <div class="channel-name master-lbl">MASTER</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
                         </div>
-                    </div>
 
-                    <!-- Right Column: Recordings List -->
-                    <div class="col-right">
-                        <div class="card flex-card">
-                            <div class="card-title">📁 Gravações Salvas</div>
-                            <div id="recordings-list" class="recordings-list flex-scroll">
-                                <div class="recordings-empty">
-                                    <div class="recordings-empty-icon">🎙️</div>
-                                    Nenhuma gravação ainda.<br>Clique em Gravar para começar!
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- MESA DE SOM VIRTUAL -->
-                        <div class="card soundboard-card">
-                            <div class="card-title-flex">
-                                <span>🎚️ Mesa de Som Virtual</span>
-                                <span class="soundboard-status-text" id="soundboard-status-text">Simulação Ativa</span>
-                            </div>
-                            <div class="mixer-container">
-                                <!-- Channel 1: Microfone -->
-                                <div class="mixer-channel" id="chan-mic">
-                                    <div class="channel-knobs">
-                                        <div class="knob-wrapper">
-                                            <span class="knob-label">GAIN</span>
-                                            <div class="knob" id="knob-mic-gain" style="transform: rotate(45deg);"></div>
-                                        </div>
-                                        <div class="knob-wrapper">
-                                            <span class="knob-label">PAN</span>
-                                            <div class="knob" id="knob-mic-pan" style="transform: rotate(0deg);"></div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="channel-fader-section">
-                                        <div class="vu-meter">
-                                            <div class="vu-meter-fill" id="vu-mic"></div>
-                                        </div>
-                                        <div class="fader-track">
-                                            <input type="range" class="fader-slider" id="fader-mic" min="0" max="100" value="75" orient="vertical">
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="channel-controls">
-                                        <button class="chan-btn btn-mute" id="mute-mic" onclick="toggleMixerMute('mic')">M</button>
-                                        <button class="chan-btn btn-solo" id="solo-mic" onclick="toggleMixerSolo('mic')">S</button>
-                                    </div>
-                                    
-                                    <div class="channel-name">MIC PÚLPITO</div>
-                                </div>
-
-                                <!-- Channel 2: Louvor -->
-                                <div class="mixer-channel" id="chan-louvor">
-                                    <div class="channel-knobs">
-                                        <div class="knob-wrapper">
-                                            <span class="knob-label">GAIN</span>
-                                            <div class="knob" id="knob-louvor-gain" style="transform: rotate(20deg);"></div>
-                                        </div>
-                                        <div class="knob-wrapper">
-                                            <span class="knob-label">PAN</span>
-                                            <div class="knob" id="knob-louvor-pan" style="transform: rotate(0deg);"></div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="channel-fader-section">
-                                        <div class="vu-meter">
-                                            <div class="vu-meter-fill" id="vu-louvor"></div>
-                                        </div>
-                                        <div class="fader-track">
-                                            <input type="range" class="fader-slider" id="fader-louvor" min="0" max="100" value="70" orient="vertical">
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="channel-controls">
-                                        <button class="chan-btn btn-mute" id="mute-louvor" onclick="toggleMixerMute('louvor')">M</button>
-                                        <button class="chan-btn btn-solo" id="solo-louvor" onclick="toggleMixerSolo('louvor')">S</button>
-                                    </div>
-                                    
-                                    <div class="channel-name">MIC LOUVOR</div>
-                                </div>
-
-                                <!-- Channel 3: Teclado -->
-                                <div class="mixer-channel" id="chan-inst">
-                                    <div class="channel-knobs">
-                                        <div class="knob-wrapper">
-                                            <span class="knob-label">GAIN</span>
-                                            <div class="knob" id="knob-inst-gain" style="transform: rotate(-10deg);"></div>
-                                        </div>
-                                        <div class="knob-wrapper">
-                                            <span class="knob-label">PAN</span>
-                                            <div class="knob" id="knob-inst-pan" style="transform: rotate(0deg);"></div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="channel-fader-section">
-                                        <div class="vu-meter">
-                                            <div class="vu-meter-fill" id="vu-inst"></div>
-                                        </div>
-                                        <div class="fader-track">
-                                            <input type="range" class="fader-slider" id="fader-inst" min="0" max="100" value="65" orient="vertical">
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="channel-controls">
-                                        <button class="chan-btn btn-mute" id="mute-inst" onclick="toggleMixerMute('inst')">M</button>
-                                        <button class="chan-btn btn-solo" id="solo-inst" onclick="toggleMixerSolo('inst')">S</button>
-                                    </div>
-                                    
-                                    <div class="channel-name">INSTRUMENTOS</div>
-                                </div>
-
-                                <!-- Channel 4: PC Aux -->
-                                <div class="mixer-channel" id="chan-aux">
-                                    <div class="channel-knobs">
-                                        <div class="knob-wrapper">
-                                            <span class="knob-label">GAIN</span>
-                                            <div class="knob" id="knob-aux-gain" style="transform: rotate(-30deg);"></div>
-                                        </div>
-                                        <div class="knob-wrapper">
-                                            <span class="knob-label">PAN</span>
-                                            <div class="knob" id="knob-aux-pan" style="transform: rotate(-20deg);"></div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="channel-fader-section">
-                                        <div class="vu-meter">
-                                            <div class="vu-meter-fill" id="vu-aux"></div>
-                                        </div>
-                                        <div class="fader-track">
-                                            <input type="range" class="fader-slider" id="fader-aux" min="0" max="100" value="50" orient="vertical">
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="channel-controls">
-                                        <button class="chan-btn btn-mute" id="mute-aux" onclick="toggleMixerMute('aux')">M</button>
-                                        <button class="chan-btn btn-solo" id="solo-aux" onclick="toggleMixerSolo('aux')">S</button>
-                                    </div>
-                                    
-                                    <div class="channel-name">AUX / PC</div>
-                                </div>
-
-                                <!-- Channel 5: Master -->
-                                <div class="mixer-channel master-channel" id="chan-master">
-                                    <div class="channel-knobs">
-                                        <div class="knob-wrapper">
-                                            <span class="knob-label">LIMIT</span>
-                                            <div class="knob" id="knob-master-limit" style="transform: rotate(90deg);"></div>
-                                        </div>
-                                        <div class="knob-wrapper">
-                                            <span class="knob-label">PAN</span>
-                                            <div class="knob" id="knob-master-pan" style="transform: rotate(0deg);"></div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="channel-fader-section">
-                                        <div class="vu-meter stereo-vu">
-                                            <div class="vu-meter-fill" id="vu-master-l"></div>
-                                        </div>
-                                        <div class="vu-meter stereo-vu">
-                                            <div class="vu-meter-fill" id="vu-master-r"></div>
-                                        </div>
-                                        <div class="fader-track master-fader-track">
-                                            <input type="range" class="fader-slider master-slider" id="fader-master" min="0" max="100" value="80" orient="vertical">
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="channel-controls">
-                                        <button class="chan-btn btn-mute btn-mute-master" id="mute-master" onclick="toggleMixerMute('master')">MUTE ALL</button>
-                                    </div>
-                                    
-                                    <div class="channel-name">MASTER</div>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>
-
             <!-- QR TAB -->
             <div id="tab-qr" class="panel-tab" style="display: none;">
                 <div class="top-bar">
